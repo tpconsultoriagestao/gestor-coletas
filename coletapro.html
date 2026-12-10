@@ -166,8 +166,7 @@
       color: #fecdd3 !important;
     }
 
-    
-    /* Grade de programação semanal e ocorrências (inspirada na gestão de roteiro) */
+    /* Grade de programação semanal e ocorrências */
     .sched-day-tab {
       background: linear-gradient(180deg, #5b9bd5 0%, #3f7ec0 100%);
       color: #ffffff;
@@ -211,7 +210,6 @@
       color: #f1f5f9 !important;
     }
 
-    /* Moldura do smartphone e scrollbars internos */
     .phone-bezel {
       box-shadow:
         0 25px 50px -12px rgba(15, 23, 42, 0.35),
@@ -255,7 +253,7 @@
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- Cabeçalho global com marca ColetaPro, status ativo, Online/Offline, atalhos e Reset -->
+  <!-- Cabeçalho global -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
@@ -596,7 +594,7 @@
                       </div>
                       <div class="mt-2">
                         <div class="text-xs font-extrabold text-slate-900">Início de Rota</div>
-                        <div class="text-[10px] text-slate-500 leading-tight mt-0.5">Pontos, deslocamento e Spot</div>
+                        <div class="text-[10px] text-slate-500 leading-tight mt-0.5">Pontos, QR Code e Spot</div>
                       </div>
                     </button>
 
@@ -646,7 +644,7 @@
                   </button>
                 </div>
 
-                <!-- TELA 4: INÍCIO DE ROTA (LISTA DE PONTOS) -->
+                <!-- TELA 4: INÍCIO DE ROTA (LISTA DE PONTOS + LEITURA DE QR CODE) -->
                 <div id="screen-rota" class="phone-screen hidden space-y-3">
                   <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-2xs space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
@@ -657,6 +655,58 @@
                       <button id="btnBackHubFromRota" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer shrink-0">
                         ← Tela Inicial
                       </button>
+                    </div>
+
+                    <!-- Leitura de QR Code para abrir / localizar ponto rapidamente -->
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase text-slate-700">📷 Leitura de QR Code do Ponto</span>
+                        <div class="flex items-center gap-1.5">
+                          <button
+                            id="btnToggleQrScanner"
+                            type="button"
+                            class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold cursor-pointer"
+                          >
+                            Ler QR Code
+                          </button>
+                          <button
+                            id="btnClearQrSearch"
+                            type="button"
+                            class="hidden px-2 py-0.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[10px] font-bold cursor-pointer"
+                          >
+                            Limpar
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center gap-1.5">
+                        <input
+                          id="inputQrCodeRota"
+                          type="text"
+                          placeholder="Código QR, cliente ou nome do ponto..."
+                          class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        />
+                        <button
+                          id="btnApplyQrCodeRota"
+                          type="button"
+                          class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-extrabold cursor-pointer shrink-0"
+                        >
+                          Abrir
+                        </button>
+                      </div>
+
+                      <!-- Simulador visual da câmera de QR Code -->
+                      <div id="qrScannerBox" class="hidden rounded-xl bg-slate-950 text-white p-2.5 border border-emerald-500/40 space-y-2">
+                        <div class="relative h-24 rounded-lg border border-emerald-400/40 bg-slate-900/90 flex flex-col items-center justify-center overflow-hidden">
+                          <span class="absolute top-2 left-2 w-3.5 h-3.5 border-t-2 border-l-2 border-emerald-400"></span>
+                          <span class="absolute top-2 right-2 w-3.5 h-3.5 border-t-2 border-r-2 border-emerald-400"></span>
+                          <span class="absolute bottom-2 left-2 w-3.5 h-3.5 border-b-2 border-l-2 border-emerald-400"></span>
+                          <span class="absolute bottom-2 right-2 w-3.5 h-3.5 border-b-2 border-r-2 border-emerald-400"></span>
+                          <div class="w-full h-0.5 bg-emerald-400/80 shadow-[0_0_8px_#34d399]"></div>
+                          <span class="text-[10px] font-bold text-emerald-300 mt-1.5">Aponte para o QR Code ou simule leitura:</span>
+                        </div>
+                        <div id="qrQuickSamples" class="flex flex-wrap gap-1"></div>
+                      </div>
                     </div>
 
                     <div id="rotaModeBanner" class="rounded-xl bg-indigo-50 border border-indigo-200 px-2.5 py-1.5 text-[10px] font-semibold text-indigo-950">
@@ -1378,29 +1428,52 @@ create table if not exists coletapro_events (
 
           </div>
 
-          <!-- ABA 2: COLETAS SPOT -->
+          <!-- ABA 2: COLETAS SPOT (PONTO CADASTRADO OU LOCAL LIVRE APENAS COM ENDEREÇO) -->
           <div id="web-panel-spot" class="web-panel hidden space-y-3.5">
             <div class="rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-950">
-              <strong>Despacho Spot:</strong> A coleta enviada aparece imediatamente na rota do motorista com destaque em âmbar/laranja e selo <span class="font-extrabold">⚡ SPOT</span>.
+              <strong>Despacho Spot:</strong> Escolha um <strong>Ponto Cadastrado</strong> ou envie um <strong>Local Livre</strong> informando apenas o endereço. A coleta aparece imediatamente na rota do motorista com selo <span class="font-extrabold">⚡ SPOT</span>.
+            </div>
+
+            <!-- Seletor de tipo de origem do Spot -->
+            <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+              <button
+                id="btnSpotModeRegistered"
+                type="button"
+                class="py-2 px-3 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 cursor-pointer transition"
+              >
+                📍 Ponto Cadastrado
+              </button>
+              <button
+                id="btnSpotModeFreeAddress"
+                type="button"
+                class="py-2 px-3 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer transition"
+              >
+                🗺️ Local Livre (Só Endereço)
+              </button>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="spotPointName" class="block text-xs font-bold text-slate-700 mb-1">Nome do Ponto / Cliente *</label>
-                <input id="spotPointName" type="text" placeholder="Ex: Indústria Metal Sul" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900" />
-              </div>
-
-              <div>
-                <label for="spotPointAddress" class="block text-xs font-bold text-slate-700 mb-1">Endereço / Referência *</label>
-                <input id="spotPointAddress" type="text" placeholder="Ex: Rua das Araucárias, 450 - CIC" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900" />
-              </div>
-
               <div>
                 <label for="spotSectorSelect" class="block text-xs font-bold text-slate-700 mb-1">Setor Destino</label>
                 <select id="spotSectorSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900"></select>
               </div>
 
-              <div>
+              <div id="spotRegisteredPointWrap">
+                <label for="spotRegisteredPointSelect" class="block text-xs font-bold text-slate-700 mb-1">Ponto Já Cadastrado *</label>
+                <select id="spotRegisteredPointSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900"></select>
+              </div>
+
+              <div id="spotFreeNameWrap" class="hidden">
+                <label for="spotPointName" class="block text-xs font-bold text-slate-700 mb-1">Nome do Local / Referência (Opcional)</label>
+                <input id="spotPointName" type="text" placeholder="Ex: Ponto Avulso (opcional se usar só endereço)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label id="spotAddressLabel" for="spotPointAddress" class="block text-xs font-bold text-slate-700 mb-1">Endereço / Referência *</label>
+                <input id="spotPointAddress" type="text" placeholder="Ex: Rua das Araucárias, 450 - CIC" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900" />
+              </div>
+
+              <div class="sm:col-span-2">
                 <label for="spotPriorityText" class="block text-xs font-bold text-slate-700 mb-1">Prioridade / Observação</label>
                 <input id="spotPriorityText" type="text" placeholder="Ex: Urgente — doca liberada até 15h" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-900" />
               </div>
@@ -1422,7 +1495,7 @@ create table if not exists coletapro_events (
             </div>
           </div>
 
-                    <!-- ABA 3: SETORES & RESÍDUOS -->
+          <!-- ABA 3: SETORES & RESÍDUOS -->
           <div id="web-panel-sectors" class="web-panel hidden space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-xs text-sky-950">
               <div>
@@ -1473,9 +1546,8 @@ create table if not exists coletapro_events (
               </div>
             </div>
 
-            <!-- Controles específicos de PROGRAMACAO (Abas Dias da Semana + 1º..5º + Toolbar + Tabela) -->
+            <!-- Controles específicos de PROGRAMACAO -->
             <div id="configProgControls" class="hidden rounded-xl border border-slate-300 bg-white overflow-hidden shadow-2xs">
-              <!-- Faixa 1: Dias da Semana -->
               <div id="weekdayTabsBar" class="flex flex-wrap items-center bg-[#4a89c7] border-b border-white/25 text-xs font-bold select-none">
                 <button type="button" data-weekday="Segunda-feira" class="sched-day-tab is-active px-3 py-2 cursor-pointer">Segunda-feira</button>
                 <button type="button" data-weekday="Terça-feira" class="sched-day-tab px-3 py-2 cursor-pointer">Terça-feira</button>
@@ -1486,7 +1558,6 @@ create table if not exists coletapro_events (
                 <button type="button" data-weekday="Domingo" class="sched-day-tab px-3 py-2 cursor-pointer">Domingo</button>
               </div>
 
-              <!-- Faixa 2: 1º a 5º ocorrência do dia no mês -->
               <div id="weekOrdinalTabsBar" class="flex flex-wrap items-center bg-[#5b98d2] border-b border-slate-300 text-[11px] font-bold select-none">
                 <button type="button" data-week-ord="1" class="sched-week-tab is-active px-3 py-1.5 cursor-pointer">1º Segunda-feira</button>
                 <button type="button" data-week-ord="2" class="sched-week-tab px-3 py-1.5 cursor-pointer">2º Segunda-feira</button>
@@ -1495,7 +1566,6 @@ create table if not exists coletapro_events (
                 <button type="button" data-week-ord="5" class="sched-week-tab px-3 py-1.5 cursor-pointer">5º Segunda-feira</button>
               </div>
 
-              <!-- Faixa 3: Barra de ações da grade -->
               <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 border-b border-slate-300 px-2.5 py-2">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button id="btnToggleNewPointForm" type="button" class="sched-toolbar-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold cursor-pointer">
@@ -1524,7 +1594,6 @@ create table if not exists coletapro_events (
                 </div>
               </div>
 
-              <!-- Formulário expansível de Cadastrar Ponto -->
               <div id="newPointFormDrawer" class="hidden border-b border-slate-300 bg-sky-50/50 p-3 space-y-2.5">
                 <div class="flex items-center justify-between">
                   <span id="pointDrawerTitle" class="text-xs font-extrabold text-slate-900">Cadastrar Novo Ponto na Programação</span>
@@ -1575,7 +1644,6 @@ create table if not exists coletapro_events (
                 </div>
               </div>
 
-              <!-- Tabela de pontos no estilo planilha -->
               <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse min-w-[740px]">
                   <thead>
@@ -1594,7 +1662,6 @@ create table if not exists coletapro_events (
                 </table>
               </div>
 
-              <!-- Barra inferior de paginação estilo planilha -->
               <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border-t border-slate-300 px-3 py-1.5 text-[11px] text-slate-700">
                 <div class="flex items-center gap-1.5">
                   <button id="btnGridFirstPage" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-200 font-bold cursor-pointer" title="Primeira página">«</button>
@@ -1804,6 +1871,9 @@ create table if not exists coletapro_events (
         screen: 'facial',
         webTab: 'monitor',
         routeFilter: 'TODOS',
+        qrSearchQuery: '',
+        qrScannerOpen: false,
+        spotMode: 'REGISTERED', // 'REGISTERED' | 'FREE_ADDRESS'
         isOnline: true,
         drivers: buildInitialDrivers(),
         supabase: loadSavedSupabaseConfig(),
@@ -1942,6 +2012,8 @@ create table if not exists coletapro_events (
         const mappedBase = basePoints.map((pt) => ({
           key: `BASE::${sec.id}::${pt.id}`,
           id: pt.id,
+          clientCode: pt.clientCode || '',
+          officialCode: pt.officialCode || '',
           name: pt.name,
           address: pt.address,
           window: pt.window,
@@ -1963,6 +2035,8 @@ create table if not exists coletapro_events (
           .map((sp) => ({
             key: `SPOT::${sp.id}`,
             id: sp.id,
+            clientCode: '',
+            officialCode: '',
             name: sp.name,
             address: sp.address,
             window: sp.window || 'Spot • Liderança',
@@ -1982,9 +2056,104 @@ create table if not exists coletapro_events (
         return [...mappedSpot, ...mappedBase];
       }
 
+      function getAllRegisteredPointsForSector(sectorId) {
+        const sec = state.sectors.find((s) => s.id === sectorId) || getActiveSectorObj();
+        if (!sec) return [];
+        const collected = [];
+        const seen = new Set();
+
+        (sec.points || []).forEach((pt) => {
+          if (!seen.has(pt.id)) {
+            seen.add(pt.id);
+            collected.push({ ...pt, _source: 'Autonomia' });
+          }
+        });
+
+        (sec.schedules || []).forEach((sch) => {
+          (sch.points || []).forEach((pt) => {
+            if (!seen.has(pt.id)) {
+              seen.add(pt.id);
+              collected.push({ ...pt, _source: sch.title });
+            }
+          });
+        });
+
+        if (collected.length === 0) {
+          state.sectors.forEach((otherSec) => {
+            (otherSec.points || []).forEach((pt) => {
+              if (!seen.has(pt.id)) {
+                seen.add(pt.id);
+                collected.push({ ...pt, _source: otherSec.name });
+              }
+            });
+            (otherSec.schedules || []).forEach((sch) => {
+              (sch.points || []).forEach((pt) => {
+                if (!seen.has(pt.id)) {
+                  seen.add(pt.id);
+                  collected.push({ ...pt, _source: `${otherSec.name} • ${sch.title}` });
+                }
+              });
+            });
+          });
+        }
+
+        return collected;
+      }
+
       function findPointByKey(key) {
         const list = getCurrentRoutePoints();
         return list.find((p) => p.key === key) || list[0] || null;
+      }
+
+      function matchesQrQuery(point, query) {
+        const q = String(query || '').trim().toLowerCase();
+        if (!q) return true;
+        return [
+          point.id,
+          point.clientCode,
+          point.officialCode,
+          point.name,
+          point.address
+        ].some((val) => String(val || '').toLowerCase().includes(q));
+      }
+
+      function applyQrCodeLookup(rawQuery, openImmediately = true) {
+        const q = String(rawQuery || '').trim();
+        state.qrSearchQuery = q;
+        const inp = document.getElementById('inputQrCodeRota');
+        if (inp && inp.value !== q) inp.value = q;
+
+        if (!q) {
+          renderRouteList();
+          return;
+        }
+
+        const pts = getCurrentRoutePoints();
+        const lower = q.toLowerCase();
+        const exactMatch = pts.find((p) =>
+          String(p.id || '').toLowerCase() === lower ||
+          String(p.clientCode || '').toLowerCase() === lower ||
+          String(p.officialCode || '').toLowerCase() === lower ||
+          String(p.name || '').toLowerCase() === lower
+        );
+        const partialMatches = pts.filter((p) => matchesQrQuery(p, q));
+        const target = exactMatch || (partialMatches.length === 1 ? partialMatches[0] : null);
+
+        if (openImmediately && target) {
+          state.qrScannerOpen = false;
+          state.qrSearchQuery = '';
+          if (inp) inp.value = '';
+          showToast(`QR Code lido: ${target.name} (${target.id}).`, 'success');
+          openPointAction(target.key);
+          return;
+        }
+
+        renderRouteList();
+        if (partialMatches.length === 0) {
+          showToast(`Nenhum ponto encontrado para o QR "${q}".`, 'warning');
+        } else if (openImmediately && partialMatches.length > 1) {
+          showToast(`${partialMatches.length} pontos correspondem ao QR "${q}". Selecione na lista.`, 'info');
+        }
       }
 
       function goToScreen(screenName) {
@@ -2447,7 +2616,7 @@ create table if not exists coletapro_events (
           showToast(`Salvo OFFLINE na fila (${pt.name}).`, 'warning');
         } else {
           triggerAutoSupabaseSync('Apontamento');
-        showToast(`Apontamento salvo e sincronizado (${pt.name}).`, 'success');
+          showToast(`Apontamento salvo e sincronizado (${pt.name}).`, 'success');
         }
 
         state.screen = 'rota';
@@ -2619,25 +2788,68 @@ create table if not exists coletapro_events (
         showToast(`Rota encerrada! Protocolo ${state.closedProtocol}.`, 'success');
       }
 
+      function setSpotMode(mode) {
+        state.spotMode = mode === 'FREE_ADDRESS' ? 'FREE_ADDRESS' : 'REGISTERED';
+        renderSpotTab();
+      }
+
+      function syncSpotFormFromRegisteredPoint() {
+        if (state.spotMode !== 'REGISTERED') return;
+        const sectorId = document.getElementById('spotSectorSelect').value || state.sector;
+        const ptSel = document.getElementById('spotRegisteredPointSelect');
+        const allPts = getAllRegisteredPointsForSector(sectorId);
+        const chosen = allPts.find((p) => p.id === ptSel.value) || allPts[0] || null;
+        if (!chosen) return;
+
+        document.getElementById('spotPointName').value = chosen.name || '';
+        document.getElementById('spotPointAddress').value = chosen.address || '';
+
+        const allowed = Array.isArray(chosen.allowedWastes) ? chosen.allowedWastes : [];
+        document.querySelectorAll('.spot-waste-chk').forEach((chk) => {
+          chk.checked = allowed.includes(chk.value);
+        });
+      }
+
       function dispatchSpot() {
-        const name = document.getElementById('spotPointName').value.trim();
-        const address = document.getElementById('spotPointAddress').value.trim();
         const sectorId = document.getElementById('spotSectorSelect').value || state.sector;
         const priorityNote = document.getElementById('spotPriorityText').value.trim();
+        const checkedWastes = Array.from(document.querySelectorAll('.spot-waste-chk:checked')).map((c) => c.value);
 
-        if (!name || !address) {
-          showToast('Preencha Nome do Ponto e Endereço para enviar a Coleta Spot.', 'error');
-          return;
+        let name = '';
+        let address = '';
+        let windowLabel = `Spot • ${nowHM()}`;
+
+        if (state.spotMode === 'REGISTERED') {
+          const ptSel = document.getElementById('spotRegisteredPointSelect');
+          const allPts = getAllRegisteredPointsForSector(sectorId);
+          const chosen = allPts.find((p) => p.id === ptSel.value) || null;
+          name = (document.getElementById('spotPointName').value || (chosen && chosen.name) || '').trim();
+          address = (document.getElementById('spotPointAddress').value || (chosen && chosen.address) || '').trim();
+
+          if (!name || !address) {
+            showToast('Selecione um ponto cadastrado ou informe nome e endereço.', 'error');
+            return;
+          }
+          windowLabel = `Spot Cadastrado • ${nowHM()}`;
+        } else {
+          address = document.getElementById('spotPointAddress').value.trim();
+          const typedName = document.getElementById('spotPointName').value.trim();
+          if (!address) {
+            showToast('Informe o endereço para enviar a coleta em local livre.', 'error');
+            return;
+          }
+          const shortAddr = address.split('-')[0].trim().slice(0, 42) || address.slice(0, 42);
+          name = typedName || `Local Livre • ${shortAddr}`;
+          windowLabel = `Spot Endereço Livre • ${nowHM()}`;
         }
 
-        const checkedWastes = Array.from(document.querySelectorAll('.spot-waste-chk:checked')).map((c) => c.value);
         const spotItem = {
           id: `SPOT-0${state.spotPoints.length + 1}`,
           name,
           address,
-          window: `Spot • ${nowHM()}`,
+          window: windowLabel,
           sectorId,
-          priorityNote: priorityNote || 'Prioridade Spot enviada pela liderança',
+          priorityNote: priorityNote || (state.spotMode === 'FREE_ADDRESS' ? 'Coleta Spot em local livre (endereço)' : 'Prioridade Spot enviada pela liderança'),
           allowedWastes: checkedWastes.length > 0 ? checkedWastes : [...WASTE_TYPES],
           blockRestricted: false,
           executionsCount: 0,
@@ -2648,8 +2860,10 @@ create table if not exists coletapro_events (
 
         state.spotPoints.unshift(spotItem);
         state.selectedPointKey = `SPOT::${spotItem.id}`;
-        document.getElementById('spotPointName').value = '';
-        document.getElementById('spotPointAddress').value = '';
+        if (state.spotMode === 'FREE_ADDRESS') {
+          document.getElementById('spotPointName').value = '';
+          document.getElementById('spotPointAddress').value = '';
+        }
         document.getElementById('spotPriorityText').value = '';
 
         renderAll();
@@ -2657,7 +2871,7 @@ create table if not exists coletapro_events (
         showToast(`⚡ Coleta Spot "${name}" enviada para a rota do motorista!`, 'warning');
       }
 
-            function getConfigScheduleObj(sec) {
+      function getConfigScheduleObj(sec) {
         if (!sec || sec.mode !== 'PROGRAMACAO') return null;
         const match = sec.schedules.find(
           (sch) => sch.weekday === state.scheduleGridWeekday && sch.weekOrdinal === state.scheduleGridWeekOrd
@@ -2928,13 +3142,17 @@ create table if not exists coletapro_events (
 
       function resetEntireDemo() {
         const currentOnline = state.isOnline;
+        const savedSb = state.supabase || loadSavedSupabaseConfig();
         state = {
           screen: 'facial',
           webTab: state.webTab,
           routeFilter: 'TODOS',
+          qrSearchQuery: '',
+          qrScannerOpen: false,
+          spotMode: 'REGISTERED',
           isOnline: currentOnline,
           drivers: buildInitialDrivers(),
-          supabase: state.supabase || loadSavedSupabaseConfig(),
+          supabase: savedSb,
           selectedDriverId: 'DRV-01',
           editDriverDrawerOpen: false,
           facialVerified: false,
@@ -2994,7 +3212,8 @@ create table if not exists coletapro_events (
             endTime: ''
           },
           records: [],
-          syncQueue: []
+          syncQueue: [],
+          eventQueue: []
         };
 
         document.getElementById('inputOdoEndApp').value = '';
@@ -3007,7 +3226,6 @@ create table if not exists coletapro_events (
         renderAll();
         showToast('Simulador reiniciado do zero.', 'info');
       }
-
 
       const DARK_MODE_STORAGE_KEY = 'coletapro_dark_mode_v1';
 
@@ -3031,9 +3249,7 @@ create table if not exists coletapro_events (
 
         try {
           localStorage.setItem(DARK_MODE_STORAGE_KEY, isDark ? '1' : '0');
-        } catch (err) {
-          // Ignora bloqueio de storage em contextos restritos
-        }
+        } catch (err) {}
 
         if (notify) {
           showToast(isDark ? 'Modo noturno ativado.' : 'Modo claro ativado.', 'info');
@@ -3172,7 +3388,7 @@ create table if not exists coletapro_events (
           facial: { sub: 'Etapa 1 • Biometria', title: 'Reconhecimento Facial' },
           vinculo: { sub: 'Etapa 2 • Jornada', title: 'Vincular Setor & Placa' },
           hub: { sub: state.plate, title: 'Tela Inicial • Ferramentas' },
-          rota: { sub: state.plate, title: 'Início de Rota • Pontos' },
+          rota: { sub: state.plate, title: 'Início de Rota • Pontos & QR' },
           'ponto-acao': { sub: 'Etapa do Ponto', title: 'Deslocamento & Coleta' },
           apontar: { sub: 'Registro em Campo', title: 'Apontamento de Coleta' },
           ocorrencias: { sub: 'Jornada', title: 'Ocorrências / Pausa' },
@@ -3247,7 +3463,7 @@ create table if not exists coletapro_events (
         const schedSel = document.getElementById('selectScheduleApp');
 
         if (sec.mode === 'PROGRAMACAO') {
-          descBox.textContent = 'Modo PROGRAMACAO: cumpre os pontos da programação selecionada (ex.: Segunda-feira Padrão vs Variável).';
+          descBox.textContent = 'Modo PROGRAMACAO: cumpre os pontos da programação selecionada.';
           schedWrap.classList.remove('hidden');
           schedSel.innerHTML = sec.schedules.map((sch) => `<option value="${sch.id}">${sch.title} (${sch.recurrence})</option>`).join('');
           if (!sec.schedules.some((sch) => sch.id === state.scheduleId) && sec.schedules[0]) {
@@ -3315,12 +3531,44 @@ create table if not exists coletapro_events (
           : `${sec.name} • Autonomia`;
 
         document.getElementById('rotaModeBanner').textContent = sec.mode === 'PROGRAMACAO'
-          ? `Modo PROGRAMACAO (${sched ? sched.recurrence : 'Diária'}): cumprir pontos programados + Spot.`
-          : 'Modo AUTONOMIA: clique em qualquer ponto para registrar quantas coletas precisar no dia.';
+          ? `Modo PROGRAMACAO (${sched ? sched.recurrence : 'Diária'}): use QR Code ou filtre os pontos.`
+          : 'Modo AUTONOMIA: use QR Code ou clique em qualquer ponto para registrar coletas.';
 
         document.getElementById('rotaProgressText').textContent = `${done}/${pts.length} concluídos`;
         document.getElementById('rotaSpotCountText').textContent = `⚡ ${spots} Spot`;
         document.getElementById('rotaProgressBar').style.width = `${pct}%`;
+
+        // QR Code UI
+        const qrInp = document.getElementById('inputQrCodeRota');
+        if (qrInp && document.activeElement !== qrInp) {
+          qrInp.value = state.qrSearchQuery || '';
+        }
+        const clearQrBtn = document.getElementById('btnClearQrSearch');
+        if (clearQrBtn) {
+          clearQrBtn.classList.toggle('hidden', !state.qrSearchQuery);
+        }
+        const qrScannerBox = document.getElementById('qrScannerBox');
+        const qrSamplesEl = document.getElementById('qrQuickSamples');
+        if (qrScannerBox) {
+          qrScannerBox.classList.toggle('hidden', !state.qrScannerOpen);
+          if (state.qrScannerOpen && qrSamplesEl) {
+            qrSamplesEl.innerHTML = pts.slice(0, 6).map((p) => `
+              <button
+                type="button"
+                data-qr-sample="${p.id}"
+                class="qr-sample-btn px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-[9px] font-bold text-emerald-200 cursor-pointer truncate max-w-[155px]"
+              >
+                QR: ${p.id} • ${p.name}
+              </button>
+            `).join('');
+
+            qrSamplesEl.querySelectorAll('.qr-sample-btn').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                applyQrCodeLookup(btn.getAttribute('data-qr-sample'), true);
+              });
+            });
+          }
+        }
 
         document.querySelectorAll('.route-filter-btn').forEach((btn) => {
           const f = btn.getAttribute('data-route-filter');
@@ -3337,14 +3585,15 @@ create table if not exists coletapro_events (
         });
 
         const filtered = pts.filter((p) => {
-          if (state.routeFilter === 'TODOS') return true;
-          if (state.routeFilter === 'SPOT') return p.isSpot;
-          return p.status === state.routeFilter;
+          const filterOk = state.routeFilter === 'TODOS'
+            ? true
+            : (state.routeFilter === 'SPOT' ? p.isSpot : p.status === state.routeFilter);
+          return filterOk && matchesQrQuery(p, state.qrSearchQuery);
         });
 
         const listEl = document.getElementById('routePointsList');
         if (filtered.length === 0) {
-          listEl.innerHTML = `<div class="bg-white rounded-2xl p-4 border border-slate-200 text-center text-xs text-slate-500">Nenhum ponto encontrado neste filtro.</div>`;
+          listEl.innerHTML = `<div class="bg-white rounded-2xl p-4 border border-slate-200 text-center text-xs text-slate-500">Nenhum ponto encontrado neste filtro/QR Code.</div>`;
           return;
         }
 
@@ -3377,6 +3626,7 @@ create table if not exists coletapro_events (
                   <div class="flex items-center gap-1.5 flex-wrap">
                     ${spotBadge}
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${stCls}">${p.status}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-100 text-slate-600 border border-slate-200">QR: ${p.id}</span>
                     ${autoTag}
                   </div>
                   <div class="text-xs font-extrabold text-slate-900 mt-1 truncate">${p.name}</div>
@@ -3705,9 +3955,64 @@ create table if not exists coletapro_events (
 
       function renderSpotTab() {
         const spotSecSel = document.getElementById('spotSectorSelect');
-        const prev = spotSecSel.value || state.sector;
+        const prevSec = spotSecSel.value || state.sector;
         spotSecSel.innerHTML = state.sectors.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
-        spotSecSel.value = state.sectors.some((s) => s.id === prev) ? prev : state.sector;
+        const activeSectorId = state.sectors.some((s) => s.id === prevSec) ? prevSec : state.sector;
+        spotSecSel.value = activeSectorId;
+
+        const btnReg = document.getElementById('btnSpotModeRegistered');
+        const btnFree = document.getElementById('btnSpotModeFreeAddress');
+        const regWrap = document.getElementById('spotRegisteredPointWrap');
+        const freeNameWrap = document.getElementById('spotFreeNameWrap');
+        const addrLabel = document.getElementById('spotAddressLabel');
+        const nameInp = document.getElementById('spotPointName');
+        const addrInp = document.getElementById('spotPointAddress');
+
+        const isFree = state.spotMode === 'FREE_ADDRESS';
+        if (btnReg && btnFree) {
+          btnReg.className = !isFree
+            ? 'py-2 px-3 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 cursor-pointer transition'
+            : 'py-2 px-3 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer transition';
+          btnFree.className = isFree
+            ? 'py-2 px-3 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 cursor-pointer transition'
+            : 'py-2 px-3 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer transition';
+        }
+
+        if (regWrap) regWrap.classList.toggle('hidden', isFree);
+        if (freeNameWrap) freeNameWrap.classList.toggle('hidden', !isFree);
+
+        if (addrLabel) {
+          addrLabel.textContent = isFree ? 'Endereço do Local Livre *' : 'Endereço / Referência *';
+        }
+        if (addrInp) {
+          addrInp.placeholder = isFree
+            ? 'Digite apenas o endereço (Ex: Av. Juscelino Kubitschek, 1200)'
+            : 'Ex: Rua das Araucárias, 450 - CIC';
+        }
+        if (nameInp) {
+          nameInp.placeholder = isFree
+            ? 'Ex: Descarga Avulsa (opcional — se vazio usa o endereço)'
+            : 'Nome do Ponto / Cliente';
+        }
+
+        const ptSel = document.getElementById('spotRegisteredPointSelect');
+        if (ptSel) {
+          const allPts = getAllRegisteredPointsForSector(activeSectorId);
+          const prevPtId = ptSel.value;
+          if (allPts.length === 0) {
+            ptSel.innerHTML = `<option value="">Nenhum ponto cadastrado no setor</option>`;
+          } else {
+            ptSel.innerHTML = allPts.map((p) => `<option value="${p.id}">${p.name} (${p.address})</option>`).join('');
+            ptSel.value = allPts.some((p) => p.id === prevPtId) ? prevPtId : allPts[0].id;
+            if (!isFree && document.activeElement !== nameInp && document.activeElement !== addrInp) {
+              const chosen = allPts.find((p) => p.id === ptSel.value) || allPts[0];
+              if (chosen && !addrInp.value) {
+                nameInp.value = chosen.name || '';
+                addrInp.value = chosen.address || '';
+              }
+            }
+          }
+        }
 
         const box = document.getElementById('spotWasteCheckboxes');
         if (!box.dataset.initialized) {
@@ -3721,7 +4026,7 @@ create table if not exists coletapro_events (
         }
       }
 
-            function renderSectorsTab() {
+      function renderSectorsTab() {
         const secSel = document.getElementById('selectSectorConfig');
         secSel.innerHTML = state.sectors.map((s) => `<option value="${s.id}">${s.name} [${s.mode}]</option>`).join('');
         if (!state.sectors.some((s) => s.id === state.configSectorId)) {
@@ -3967,7 +4272,6 @@ create table if not exists coletapro_events (
           });
         });
       }
-
 
       // =========================================================================
       // INTEGRAÇÃO COM BANCO DE DADOS SUPABASE (REST + LOCAL CACHE / FILA OFFLINE)
@@ -4249,26 +4553,28 @@ create table if not exists coletapro_events (
 
           if (drvRes.ok && Array.isArray(drvRes.data) && drvRes.data.length > 0) {
             const nextDrivers = {};
-            drvRes.data.forEach((row) => {
-              nextDrivers[row.id] = {
-                id: row.id,
-                name: row.name,
-                initials: row.initials || computeInitials(row.name),
-                reg: row.reg || 'Mat. 0000',
-                conf: row.conf || '99.0%'
+            drvRes.data.forEach((d) => {
+              nextDrivers[d.id] = {
+                id: d.id,
+                name: d.name,
+                initials: d.initials || computeInitials(d.name),
+                reg: d.reg || '',
+                conf: d.conf || '99.0%'
               };
             });
             state.drivers = nextDrivers;
-            ensureValidDriverSelection();
+            if (!state.drivers[state.selectedDriverId]) {
+              state.selectedDriverId = Object.keys(state.drivers)[0];
+            }
           }
 
           if (secRes.ok && Array.isArray(secRes.data) && secRes.data.length > 0) {
-            state.sectors = secRes.data.map((row) => ({
-              id: row.id,
-              name: row.name,
-              mode: row.mode || 'PROGRAMACAO',
-              schedules: Array.isArray(row.schedules) ? row.schedules : [],
-              points: Array.isArray(row.points) ? row.points : []
+            state.sectors = secRes.data.map((s) => ({
+              id: s.id,
+              name: s.name,
+              mode: s.mode || 'PROGRAMACAO',
+              schedules: Array.isArray(s.schedules) ? s.schedules : [],
+              points: Array.isArray(s.points) ? s.points : []
             }));
             if (!state.sectors.some((s) => s.id === state.sector)) {
               state.sector = state.sectors[0].id;
@@ -4279,71 +4585,56 @@ create table if not exists coletapro_events (
           }
 
           if (spotRes.ok && Array.isArray(spotRes.data)) {
-            state.spotPoints = spotRes.data.map((row) => row.payload && typeof row.payload === 'object' ? row.payload : {
+            state.spotPoints = spotRes.data.map((row) => row.payload || {
               id: row.id,
               name: row.name,
               address: row.address,
-              window: row.window || 'Spot',
+              window: row.window || '',
               sectorId: row.sector_id || state.sector,
               priorityNote: row.priority_note || '',
               allowedWastes: Array.isArray(row.allowed_wastes) ? row.allowed_wastes : [...WASTE_TYPES],
               blockRestricted: Boolean(row.block_restricted),
-              status: row.status || 'Pendente',
-              executionsCount: 0,
-              displacement: null,
-              lastRecord: null
+              status: row.status || 'Pendente'
             });
           }
 
           if (recRes.ok && Array.isArray(recRes.data)) {
-            state.records = recRes.data.map((row) => {
-              if (row.payload && typeof row.payload === 'object') {
-                return { ...row.payload, synced: true };
-              }
-              return {
-                id: row.id,
-                pointName: row.point_name,
-                sectorName: row.sector_name,
-                isSpot: Boolean(row.is_spot),
-                status: row.status,
-                waste: row.waste,
-                quantity: row.quantity,
-                unit: row.unit,
-                reason: row.reason,
-                flagged: Boolean(row.flagged),
-                displacementStr: row.displacement_str,
-                photoBefore: row.photo_before,
-                photoAfter: row.photo_after,
-                note: row.note || '',
-                time: row.recorded_time || nowHM(),
-                synced: true
-              };
+            state.records = recRes.data.map((row) => row.payload || {
+              id: row.id,
+              pointName: row.point_name,
+              sectorName: row.sector_name,
+              isSpot: Boolean(row.is_spot),
+              status: row.status,
+              waste: row.waste,
+              quantity: row.quantity,
+              unit: row.unit,
+              reason: row.reason,
+              flagged: Boolean(row.flagged),
+              displacementStr: row.displacement_str,
+              photoBefore: row.photo_before,
+              photoAfter: row.photo_after,
+              note: row.note || '',
+              time: row.recorded_time || nowHM(),
+              synced: true
             });
           }
 
           if (jrnRes.ok && Array.isArray(jrnRes.data) && jrnRes.data.length > 0) {
-            const latestJrn = jrnRes.data[0];
-            if (latestJrn.plate) state.plate = latestJrn.plate;
-            if (typeof latestJrn.odo_start === 'number') state.odoStart = latestJrn.odo_start;
-            if (typeof latestJrn.odo_end === 'number') state.odoEnd = latestJrn.odo_end;
-            if (typeof latestJrn.journey_started === 'boolean') state.journeyStarted = latestJrn.journey_started;
-            if (typeof latestJrn.route_closed === 'boolean') state.routeClosed = latestJrn.route_closed;
-            if (latestJrn.closed_protocol) state.closedProtocol = latestJrn.closed_protocol;
-            if (latestJrn.payload && typeof latestJrn.payload === 'object') {
-              if (latestJrn.payload.occurrence) state.occurrence = { ...state.occurrence, ...latestJrn.payload.occurrence };
-              if (latestJrn.payload.sos) state.sos = { ...state.sos, ...latestJrn.payload.sos };
-              if (latestJrn.payload.meal) state.meal = { ...state.meal, ...latestJrn.payload.meal };
-              if (latestJrn.payload.displacement) state.displacement = { ...state.displacement, ...latestJrn.payload.displacement };
-            }
+            const latest = jrnRes.data[0];
+            if (latest.plate) state.plate = latest.plate;
+            if (typeof latest.odo_start === 'number') state.odoStart = latest.odo_start;
+            if (typeof latest.odo_end === 'number') state.odoEnd = latest.odo_end;
+            state.journeyStarted = Boolean(latest.journey_started);
+            state.routeClosed = Boolean(latest.route_closed);
+            state.closedProtocol = latest.closed_protocol || null;
           }
 
-          state.syncQueue = [];
           state.supabase.lastSyncAt = nowHMS();
           state.supabase.syncing = false;
           persistSupabaseConfig();
           renderAll();
           if (showFeedback) {
-            showToast(`Dados carregados do Supabase às ${state.supabase.lastSyncAt}.`, 'success');
+            showToast('Dados carregados do Supabase com sucesso!', 'success');
           }
           return true;
         } catch (err) {
@@ -4351,25 +4642,23 @@ create table if not exists coletapro_events (
           state.supabase.lastError = err.message || String(err);
           renderSupabaseUi();
           if (showFeedback) {
-            showToast(`Erro ao carregar do Supabase: ${state.supabase.lastError}`, 'error');
+            showToast(`Falha ao carregar do Supabase: ${state.supabase.lastError}`, 'error');
           }
           return false;
         }
       }
 
       async function testSupabaseConnection() {
-        const urlInp = document.getElementById('sbProjectUrlInput');
-        const keyInp = document.getElementById('sbAnonKeyInput');
-        const autoChk = document.getElementById('sbAutoSyncChk');
-        if (urlInp) state.supabase.url = urlInp.value.trim().replace(/\/+$/, '');
-        if (keyInp) state.supabase.anonKey = keyInp.value.trim();
-        if (autoChk) state.supabase.autoSync = Boolean(autoChk.checked);
+        const urlEl = document.getElementById('sbProjectUrlInput');
+        const keyEl = document.getElementById('sbAnonKeyInput');
+        if (urlEl) state.supabase.url = urlEl.value.trim().replace(/\/+$/, '');
+        if (keyEl) state.supabase.anonKey = keyEl.value.trim();
         persistSupabaseConfig();
 
         if (!isSupabaseConfigured()) {
-          state.supabase.lastError = 'Preencha a Project URL e a Anon Key.';
+          state.supabase.lastError = 'Preencha o Project URL e a Anon Key.';
           renderSupabaseUi();
-          showToast('Preencha a Project URL e a Anon Key do Supabase.', 'error');
+          showToast('Preencha Project URL e Anon Key do Supabase.', 'warning');
           return;
         }
 
@@ -4378,8 +4667,8 @@ create table if not exists coletapro_events (
         renderSupabaseUi();
 
         try {
-          const testEndpoint = `${state.supabase.url}/rest/v1/coletapro_drivers?select=id&limit=1`;
-          const resp = await fetch(testEndpoint, {
+          const endpoint = `${state.supabase.url}/rest/v1/coletapro_drivers?select=id&limit=1`;
+          const resp = await fetch(endpoint, {
             method: 'GET',
             headers: {
               'apikey': state.supabase.anonKey,
@@ -4388,12 +4677,10 @@ create table if not exists coletapro_events (
           });
           state.supabase.syncing = false;
           if (!resp.ok) {
-            const errTxt = await resp.text().catch(() => resp.statusText);
-            state.supabase.lastError = `Falha (${resp.status}): ${errTxt}`;
-            renderSupabaseUi();
-            showToast(`Teste Supabase falhou: ${state.supabase.lastError}`, 'error');
-            return;
+            const txt = await resp.text().catch(() => resp.statusText);
+            throw new Error(`HTTP ${resp.status}: ${txt}`);
           }
+          state.supabase.lastError = null;
           state.supabase.lastSyncAt = nowHMS();
           persistSupabaseConfig();
           renderSupabaseUi();
@@ -4402,51 +4689,7 @@ create table if not exists coletapro_events (
           state.supabase.syncing = false;
           state.supabase.lastError = err.message || String(err);
           renderSupabaseUi();
-          showToast(`Erro de rede ao testar Supabase: ${state.supabase.lastError}`, 'error');
-        }
-      }
-
-      function renderSupabaseUi() {
-        const badge = document.getElementById('sbConnectionStatusBadge');
-        const lastSyncEl = document.getElementById('sbLastSyncLabel');
-        const errEl = document.getElementById('sbErrorBanner');
-        const urlInp = document.getElementById('sbProjectUrlInput');
-        const keyInp = document.getElementById('sbAnonKeyInput');
-        const autoChk = document.getElementById('sbAutoSyncChk');
-
-        if (urlInp && document.activeElement !== urlInp) urlInp.value = state.supabase.url || '';
-        if (keyInp && document.activeElement !== keyInp) keyInp.value = state.supabase.anonKey || '';
-        if (autoChk && document.activeElement !== autoChk) autoChk.checked = Boolean(state.supabase.autoSync);
-
-        if (badge) {
-          if (state.supabase.syncing) {
-            badge.textContent = 'Sincronizando...';
-            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-900 border border-sky-300';
-          } else if (!isSupabaseConfigured()) {
-            badge.textContent = 'Não configurado';
-            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700';
-          } else if (!state.isOnline) {
-            badge.textContent = 'Offline (em fila)';
-            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300';
-          } else {
-            badge.textContent = 'Conectado';
-            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300';
-          }
-        }
-
-        if (lastSyncEl) {
-          lastSyncEl.textContent = state.supabase.lastSyncAt
-            ? `Última sync: ${state.supabase.lastSyncAt}`
-            : 'Última sync: —';
-        }
-
-        if (errEl) {
-          if (state.supabase.lastError) {
-            errEl.textContent = state.supabase.lastError;
-            errEl.classList.remove('hidden');
-          } else {
-            errEl.classList.add('hidden');
-          }
+          showToast(`Erro na conexão Supabase: ${state.supabase.lastError}`, 'error');
         }
       }
 
@@ -4456,7 +4699,57 @@ create table if not exists coletapro_events (
         }
       }
 
-      function bindAllEvents() {
+      function renderSupabaseUi() {
+        const badge = document.getElementById('sbConnectionStatusBadge');
+        const lastLbl = document.getElementById('sbLastSyncLabel');
+        const errBox = document.getElementById('sbErrorBanner');
+        const urlInp = document.getElementById('sbProjectUrlInput');
+        const keyInp = document.getElementById('sbAnonKeyInput');
+        const autoChk = document.getElementById('sbAutoSyncChk');
+
+        if (urlInp && document.activeElement !== urlInp) {
+          urlInp.value = (state.supabase && state.supabase.url) || '';
+        }
+        if (keyInp && document.activeElement !== keyInp) {
+          keyInp.value = (state.supabase && state.supabase.anonKey) || '';
+        }
+        if (autoChk) {
+          autoChk.checked = state.supabase ? Boolean(state.supabase.autoSync) : true;
+        }
+
+        if (badge) {
+          if (state.supabase && state.supabase.syncing) {
+            badge.textContent = 'Sincronizando...';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800';
+          } else if (state.supabase && state.supabase.lastError) {
+            badge.textContent = 'Erro de conexão';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800';
+          } else if (isSupabaseConfigured()) {
+            badge.textContent = state.isOnline ? 'Conectado' : 'Configurado (Offline)';
+            badge.className = state.isOnline
+              ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800'
+              : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+          } else {
+            badge.textContent = 'Não configurado';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700';
+          }
+        }
+
+        if (lastLbl) {
+          lastLbl.textContent = `Última sync: ${(state.supabase && state.supabase.lastSyncAt) || '—'}`;
+        }
+
+        if (errBox) {
+          if (state.supabase && state.supabase.lastError) {
+            errBox.textContent = state.supabase.lastError;
+            errBox.classList.remove('hidden');
+          } else {
+            errBox.classList.add('hidden');
+          }
+        }
+      }
+
+      function bindEvents() {
         document.getElementById('btnHeaderJumpHub').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnToggleNetworkGlobal').addEventListener('click', toggleNetworkState);
         document.getElementById('btnToggleNetworkPhone').addEventListener('click', toggleNetworkState);
@@ -4464,64 +4757,20 @@ create table if not exists coletapro_events (
         document.getElementById('toastClose').addEventListener('click', () => {
           document.getElementById('toastBanner').classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
         });
+
         document.getElementById('btnAppSyncQueue').addEventListener('click', syncOfflineQueue);
         document.getElementById('btnWebSyncQueue').addEventListener('click', syncOfflineQueue);
-        // Supabase card bindings
-        const saveSbInputs = () => {
-          const u = document.getElementById('sbProjectUrlInput');
-          const k = document.getElementById('sbAnonKeyInput');
-          const a = document.getElementById('sbAutoSyncChk');
-          if (u) state.supabase.url = u.value.trim().replace(/\/+$/, '');
-          if (k) state.supabase.anonKey = k.value.trim();
-          if (a) state.supabase.autoSync = Boolean(a.checked);
-          persistSupabaseConfig();
-          renderSupabaseUi();
-        };
-        const sbUrlEl = document.getElementById('sbProjectUrlInput');
-        const sbKeyEl = document.getElementById('sbAnonKeyInput');
-        const sbAutoEl = document.getElementById('sbAutoSyncChk');
-        if (sbUrlEl) sbUrlEl.addEventListener('change', saveSbInputs);
-        if (sbKeyEl) sbKeyEl.addEventListener('change', saveSbInputs);
-        if (sbAutoEl) sbAutoEl.addEventListener('change', saveSbInputs);
-
-        const btnTestSb = document.getElementById('btnTestSupabaseConn');
-        if (btnTestSb) btnTestSb.addEventListener('click', testSupabaseConnection);
-
-        const btnPullSb = document.getElementById('btnPullFromSupabase');
-        if (btnPullSb) btnPullSb.addEventListener('click', () => pullStateFromSupabase(true));
-
-        const btnPushSb = document.getElementById('btnPushToSupabase');
-        if (btnPushSb) btnPushSb.addEventListener('click', () => {
-          saveSbInputs();
-          pushStateToSupabase('Manual', true);
-        });
-
-        const btnToggleSql = document.getElementById('btnToggleSqlSchema');
-        if (btnToggleSql) btnToggleSql.addEventListener('click', () => {
-          const box = document.getElementById('sbSqlSchemaBox');
-          if (box) box.classList.toggle('hidden');
-        });
-
-        const btnCopySql = document.getElementById('btnCopySbSql');
-        if (btnCopySql) btnCopySql.addEventListener('click', () => {
-          const pre = document.getElementById('sbSqlCodeText');
-          const sql = pre ? pre.textContent : '';
-          if (sql && navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(sql).then(() => showToast('SQL copiado para a área de transferência.', 'success')).catch(() => showToast('Selecione o texto SQL para copiar.', 'info'));
-          } else {
-            showToast('Selecione o texto SQL para copiar.', 'info');
-          }
-        });
-
 
         document.querySelectorAll('.jump-screen-btn').forEach((btn) => {
           btn.addEventListener('click', () => goToScreen(btn.getAttribute('data-jump-screen')));
         });
 
-        // Tela 1: Facial
+        // Facial
         document.getElementById('selectDriver').addEventListener('change', (e) => {
           state.selectedDriverId = e.target.value;
           state.facialVerified = false;
+          state.facialConfidence = null;
+          state.editDriverDrawerOpen = false;
           document.getElementById('facialBadge').textContent = 'Pendente';
           document.getElementById('facialBadge').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700';
           document.getElementById('facialConfidenceTag').textContent = 'Confiança: —';
@@ -4529,8 +4778,8 @@ create table if not exists coletapro_events (
           renderAll();
         });
         document.getElementById('btnToggleEditDriver').addEventListener('click', () => toggleEditDriverDrawer());
-        document.getElementById('btnConfirmEditDriver').addEventListener('click', saveEditedDriverName);
         document.getElementById('btnCancelEditDriver').addEventListener('click', () => toggleEditDriverDrawer(false));
+        document.getElementById('btnConfirmEditDriver').addEventListener('click', saveEditedDriverName);
         document.getElementById('editDriverNameInput').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
@@ -4550,48 +4799,35 @@ create table if not exists coletapro_events (
           goToScreen('vinculo');
         });
 
-        // Tela 2: Vincular Setor & Placa
+        // Vínculo Setor & Placa
         document.getElementById('btnBackToFacial').addEventListener('click', () => goToScreen('facial'));
         document.getElementById('selectSectorApp').addEventListener('change', (e) => {
           state.sector = e.target.value;
           const sec = getActiveSectorObj();
-          if (sec.mode === 'PROGRAMACAO' && sec.schedules[0]) {
+          if (sec && sec.mode === 'PROGRAMACAO' && sec.schedules[0]) {
             state.scheduleId = sec.schedules[0].id;
           }
-          const firstPt = getCurrentRoutePoints()[0];
-          state.selectedPointKey = firstPt ? firstPt.key : null;
-          renderAll();
+          renderVinculo();
         });
         document.getElementById('selectScheduleApp').addEventListener('change', (e) => {
           state.scheduleId = e.target.value;
-          const firstPt = getCurrentRoutePoints()[0];
-          state.selectedPointKey = firstPt ? firstPt.key : null;
-          renderAll();
-        });
-        document.getElementById('selectPlateApp').addEventListener('change', (e) => {
-          state.plate = e.target.value;
-          renderAll();
-        });
-        document.getElementById('inputOdoStartApp').addEventListener('input', (e) => {
-          const v = parseFloat(e.target.value);
-          if (!isNaN(v) && v >= 0) state.odoStart = v;
         });
         document.getElementById('btnStartJourney').addEventListener('click', startJourneyFromLink);
 
-        // Tela 3: Hub
+        // Hub
         document.getElementById('btnHubChangeDriver').addEventListener('click', () => goToScreen('facial'));
-        document.getElementById('btnHubResumePause').addEventListener('click', resumeJourneyPause);
-        document.getElementById('btnHubOpenSpotFilter').addEventListener('click', () => {
-          state.routeFilter = 'SPOT';
-          goToScreen('rota');
-        });
         document.getElementById('btnOpenRota').addEventListener('click', () => goToScreen('rota'));
         document.getElementById('btnOpenSos').addEventListener('click', () => goToScreen('sos'));
         document.getElementById('btnOpenRefeicao').addEventListener('click', () => goToScreen('refeicao'));
         document.getElementById('btnOpenOcorrencias').addEventListener('click', () => goToScreen('ocorrencias'));
         document.getElementById('btnOpenEncerrar').addEventListener('click', () => goToScreen('encerrar'));
+        document.getElementById('btnHubResumePause').addEventListener('click', resumeJourneyPause);
+        document.getElementById('btnHubOpenSpotFilter').addEventListener('click', () => {
+          state.routeFilter = 'SPOT';
+          goToScreen('rota');
+        });
 
-        // Tela 4: Rota
+        // Rota + Leitura QR Code
         document.getElementById('btnBackHubFromRota').addEventListener('click', () => goToScreen('hub'));
         document.querySelectorAll('.route-filter-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -4599,24 +4835,47 @@ create table if not exists coletapro_events (
             renderRouteList();
           });
         });
+        document.getElementById('btnToggleQrScanner').addEventListener('click', () => {
+          state.qrScannerOpen = !state.qrScannerOpen;
+          renderRouteList();
+        });
+        document.getElementById('btnApplyQrCodeRota').addEventListener('click', () => {
+          const val = document.getElementById('inputQrCodeRota').value;
+          applyQrCodeLookup(val, true);
+        });
+        document.getElementById('inputQrCodeRota').addEventListener('input', (e) => {
+          state.qrSearchQuery = e.target.value;
+          renderRouteList();
+        });
+        document.getElementById('inputQrCodeRota').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            applyQrCodeLookup(e.target.value, true);
+          }
+        });
+        document.getElementById('btnClearQrSearch').addEventListener('click', () => {
+          state.qrSearchQuery = '';
+          document.getElementById('inputQrCodeRota').value = '';
+          renderRouteList();
+        });
 
-        // Tela 5: Deslocamento & Coleta
+        // Ponto Ação & Deslocamento
         document.getElementById('btnBackToRotaFromAction').addEventListener('click', () => goToScreen('rota'));
         document.getElementById('btnMoveToPoint').addEventListener('click', beginDisplacement);
         document.getElementById('btnFinishDisplacementNow').addEventListener('click', finishDisplacement);
         document.getElementById('btnStartPointCollection').addEventListener('click', openCollectionForm);
         document.getElementById('btnActionGoOcorrencia').addEventListener('click', () => goToScreen('ocorrencias'));
 
-        // Tela 6: Formulário de Coleta
+        // Formulário Coleta
         document.getElementById('btnBackToActionFromForm').addEventListener('click', () => goToScreen('ponto-acao'));
-        document.getElementById('btnTogglePhotoBefore').addEventListener('click', () => togglePhoto('before'));
-        document.getElementById('btnTogglePhotoAfter').addEventListener('click', () => togglePhoto('after'));
         document.getElementById('btnTabColetado').addEventListener('click', () => setCollectionMode('Coletado'));
         document.getElementById('btnTabExcecao').addEventListener('click', () => setCollectionMode('Não Coletado'));
+        document.getElementById('btnTogglePhotoBefore').addEventListener('click', () => togglePhoto('before'));
+        document.getElementById('btnTogglePhotoAfter').addEventListener('click', () => togglePhoto('after'));
         document.getElementById('selectWasteApp').addEventListener('change', () => checkWasteSelectionRule(false));
         document.getElementById('btnSaveCollectionApp').addEventListener('click', saveCollectionRecord);
 
-        // Tela 7: Ocorrências / Pausa
+        // Ocorrências / Pausa
         document.getElementById('btnBackHubFromOcc').addEventListener('click', () => goToScreen('hub'));
         document.querySelectorAll('.occ-reason-btn').forEach((btn) => {
           btn.addEventListener('click', () => selectOccReason(btn.getAttribute('data-occ-reason')));
@@ -4624,7 +4883,7 @@ create table if not exists coletapro_events (
         document.getElementById('btnStartPauseOcc').addEventListener('click', startJourneyPause);
         document.getElementById('btnResumeJourneyOcc').addEventListener('click', resumeJourneyPause);
 
-        // Tela 8: SOS
+        // SOS
         document.getElementById('btnBackHubFromSos').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnReturnHubFromSosBottom').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnSosSetReq').addEventListener('click', () => applySosTime('req'));
@@ -4632,18 +4891,18 @@ create table if not exists coletapro_events (
         document.getElementById('btnSosSetEnd').addEventListener('click', () => applySosTime('end'));
         document.getElementById('btnSaveSosForm').addEventListener('click', saveSosFromForm);
 
-        // Tela 9: Refeição
+        // Refeição
         document.getElementById('btnBackHubFromMealTop').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnReturnHubFromMeal').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnMealStart').addEventListener('click', startMeal);
         document.getElementById('btnMealEnd').addEventListener('click', endMeal);
 
-        // Tela 10: Encerrar Rota
+        // Encerrar Rota
         document.getElementById('btnBackHubFromClose').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('inputOdoEndApp').addEventListener('input', updateCloseDistance);
         document.getElementById('btnConfirmCloseRoute').addEventListener('click', confirmCloseRoute);
 
-        // Painel Web: Abas
+        // Abas Painel Web
         document.querySelectorAll('.web-tab-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.webTab = btn.getAttribute('data-web-tab');
@@ -4651,19 +4910,47 @@ create table if not exists coletapro_events (
           });
         });
 
-        // Aba Spot
+        // Coletas Spot (Ponto Cadastrado ou Local Livre só com Endereço)
+        document.getElementById('btnSpotModeRegistered').addEventListener('click', () => {
+          setSpotMode('REGISTERED');
+          syncSpotFormFromRegisteredPoint();
+        });
+        document.getElementById('btnSpotModeFreeAddress').addEventListener('click', () => {
+          setSpotMode('FREE_ADDRESS');
+          document.getElementById('spotPointName').value = '';
+          document.getElementById('spotPointAddress').value = '';
+          document.getElementById('spotPointAddress').focus();
+        });
+        document.getElementById('spotSectorSelect').addEventListener('change', () => {
+          renderSpotTab();
+          syncSpotFormFromRegisteredPoint();
+        });
+        document.getElementById('spotRegisteredPointSelect').addEventListener('change', syncSpotFormFromRegisteredPoint);
         document.getElementById('btnFillSpotDemo').addEventListener('click', () => {
-          document.getElementById('spotPointName').value = 'Indústria Metal Sul';
+          setSpotMode('FREE_ADDRESS');
+          document.getElementById('spotPointName').value = '';
           document.getElementById('spotPointAddress').value = 'Rua das Araucárias, 450 - CIC';
-          document.getElementById('spotPriorityText').value = 'Spot urgente • Retirada de sucata';
+          document.getElementById('spotPriorityText').value = 'Urgente — local livre informado pelo líder';
         });
         document.getElementById('btnSendSpotCollection').addEventListener('click', dispatchSpot);
 
-        // Aba Setores & Resíduos (Grade Semanal + 1º..5º + Toolbar + Paginação)
-        document.getElementById('btnAddNewSector').addEventListener('click', createSector);
+        // Setores & Resíduos
+        document.getElementById('selectSectorConfig').addEventListener('change', (e) => {
+          state.configSectorId = e.target.value;
+          state.renameSectorDrawerOpen = false;
+          state.scheduleGridPage = 1;
+          const sec = state.sectors.find((s) => s.id === state.configSectorId);
+          if (sec && sec.mode === 'PROGRAMACAO') {
+            const sch = getConfigScheduleObj(sec);
+            state.configScheduleId = sch ? sch.id : null;
+          } else {
+            state.configScheduleId = null;
+          }
+          renderAll();
+        });
         document.getElementById('btnToggleRenameSector').addEventListener('click', () => toggleRenameSectorDrawer());
-        document.getElementById('btnConfirmRenameSector').addEventListener('click', renameCurrentSector);
         document.getElementById('btnCancelRenameSector').addEventListener('click', () => toggleRenameSectorDrawer(false));
+        document.getElementById('btnConfirmRenameSector').addEventListener('click', renameCurrentSector);
         document.getElementById('editSectorNameInput').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
@@ -4673,26 +4960,20 @@ create table if not exists coletapro_events (
           }
         });
         document.getElementById('btnDeleteCurrentSector').addEventListener('click', deleteCurrentSector);
-        document.getElementById('selectSectorConfig').addEventListener('change', (e) => {
-          state.configSectorId = e.target.value;
-          state.scheduleGridPage = 1;
-          const sec = state.sectors.find((s) => s.id === state.configSectorId);
-          if (sec && sec.mode === 'PROGRAMACAO') {
-            const sch = getConfigScheduleObj(sec);
-            if (sch) state.configScheduleId = sch.id;
-          }
-          renderAll();
-        });
+        document.getElementById('btnAddNewSector').addEventListener('click', createSector);
+        document.getElementById('btnDuplicateScheduleConfig').addEventListener('click', duplicateScheduleEdit);
 
         document.querySelectorAll('.sched-day-tab').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.scheduleGridWeekday = btn.getAttribute('data-weekday');
             state.scheduleGridPage = 1;
             const sec = state.sectors.find((s) => s.id === state.configSectorId);
-            const sch = getConfigScheduleObj(sec);
-            if (sch) {
-              state.configScheduleId = sch.id;
-              if (state.sector === sec.id) state.scheduleId = sch.id;
+            if (sec && sec.mode === 'PROGRAMACAO') {
+              const sch = getConfigScheduleObj(sec);
+              if (sch) {
+                state.configScheduleId = sch.id;
+                if (state.sector === sec.id) state.scheduleId = sch.id;
+              }
             }
             renderAll();
           });
@@ -4703,10 +4984,12 @@ create table if not exists coletapro_events (
             state.scheduleGridWeekOrd = parseInt(btn.getAttribute('data-week-ord'), 10);
             state.scheduleGridPage = 1;
             const sec = state.sectors.find((s) => s.id === state.configSectorId);
-            const sch = getConfigScheduleObj(sec);
-            if (sch) {
-              state.configScheduleId = sch.id;
-              if (state.sector === sec.id) state.scheduleId = sch.id;
+            if (sec && sec.mode === 'PROGRAMACAO') {
+              const sch = getConfigScheduleObj(sec);
+              if (sch) {
+                state.configScheduleId = sch.id;
+                if (state.sector === sec.id) state.scheduleId = sch.id;
+              }
             }
             renderAll();
           });
@@ -4714,589 +4997,84 @@ create table if not exists coletapro_events (
 
         document.getElementById('btnToggleNewPointForm').addEventListener('click', () => {
           state.pointDrawerOpen = !state.pointDrawerOpen;
-          renderAll();
-        });
-        document.getElementById('btnToggleAutoPointForm').addEventListener('click', () => {
-          state.pointDrawerOpen = !state.pointDrawerOpen;
-          renderAll();
+          renderSectorsTab();
         });
         document.getElementById('btnClosePointDrawer').addEventListener('click', () => {
           state.pointDrawerOpen = false;
-          renderAll();
+          renderSectorsTab();
         });
-
         document.getElementById('btnSaveScheduleOrder').addEventListener('click', saveScheduleOrder);
         document.getElementById('btnClearSchedulePoints').addEventListener('click', clearSchedulePoints);
         document.getElementById('btnPreviewRouteInApp').addEventListener('click', previewRouteInApp);
-        document.getElementById('btnDuplicateScheduleConfig').addEventListener('click', duplicateScheduleEdit);
         document.getElementById('btnAddPointToSector').addEventListener('click', addPointToConfigSector);
+
+        document.getElementById('btnToggleAutoPointForm').addEventListener('click', () => {
+          state.pointDrawerOpen = !state.pointDrawerOpen;
+          renderSectorsTab();
+        });
 
         document.getElementById('btnGridFirstPage').addEventListener('click', () => {
           state.scheduleGridPage = 1;
-          renderAll();
+          renderSectorsTab();
         });
         document.getElementById('btnGridPrevPage').addEventListener('click', () => {
           state.scheduleGridPage = Math.max(1, state.scheduleGridPage - 1);
-          renderAll();
+          renderSectorsTab();
         });
         document.getElementById('btnGridNextPage').addEventListener('click', () => {
           state.scheduleGridPage += 1;
-          renderAll();
+          renderSectorsTab();
         });
         document.getElementById('btnGridLastPage').addEventListener('click', () => {
-          const target = getConfigTargetPoints();
-          state.scheduleGridPage = Math.max(1, Math.ceil((target.list || []).length / 8));
-          renderAll();
+          state.scheduleGridPage = 999;
+          renderSectorsTab();
         });
         document.getElementById('inputGridPageNum').addEventListener('change', (e) => {
-          const val = parseInt(e.target.value, 10);
-          if (!isNaN(val) && val >= 1) {
-            state.scheduleGridPage = val;
-            renderAll();
-          }
+          const p = parseInt(e.target.value, 10);
+          state.scheduleGridPage = isNaN(p) || p < 1 ? 1 : p;
+          renderSectorsTab();
         });
         document.getElementById('btnGridRefresh').addEventListener('click', () => {
-          renderAll();
+          renderSectorsTab();
           showToast('Grade atualizada.', 'info');
         });
-      }
 
-      // =========================================================================
-      // AUDITORIA COMPLETA DE EVENTOS DA JORNADA (`coletapro_events`)
-      // =========================================================================
-      const EVENT_QUEUE_STORAGE_KEY = 'coletapro_event_queue_v1';
-      state.eventQueue = loadPersistedEventQueue();
-
-      function getCurrentJourneyId() {
-        const d = state.drivers[state.selectedDriverId] || {};
-        return `JRN-${d.id || 'DRV-01'}-${state.plate || 'DEFAULT'}`;
-      }
-
-      function loadPersistedEventQueue() {
-        try {
-          const raw = localStorage.getItem(EVENT_QUEUE_STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) return parsed;
+        // Supabase UI events
+        document.getElementById('sbProjectUrlInput').addEventListener('change', (e) => {
+          state.supabase.url = e.target.value.trim().replace(/\/+$/, '');
+          persistSupabaseConfig();
+          renderSupabaseUi();
+        });
+        document.getElementById('sbAnonKeyInput').addEventListener('change', (e) => {
+          state.supabase.anonKey = e.target.value.trim();
+          persistSupabaseConfig();
+          renderSupabaseUi();
+        });
+        document.getElementById('sbAutoSyncChk').addEventListener('change', (e) => {
+          state.supabase.autoSync = Boolean(e.target.checked);
+          persistSupabaseConfig();
+        });
+        document.getElementById('btnTestSupabaseConn').addEventListener('click', testSupabaseConnection);
+        document.getElementById('btnPushToSupabase').addEventListener('click', () => pushStateToSupabase('Manual', true));
+        document.getElementById('btnPullFromSupabase').addEventListener('click', () => pullStateFromSupabase(true));
+        document.getElementById('btnToggleSqlSchema').addEventListener('click', () => {
+          document.getElementById('sbSqlSchemaBox').classList.toggle('hidden');
+        });
+        document.getElementById('btnCopySbSql').addEventListener('click', () => {
+          const sqlTxt = document.getElementById('sbSqlCodeText').textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(sqlTxt).then(() => showToast('SQL copiado para a área de transferência!', 'success')).catch(() => {});
           }
-        } catch (e) {}
-        return Array.isArray(state.eventQueue) ? state.eventQueue : [];
-      }
-
-      function persistEventQueue(queueArr) {
-        state.eventQueue = Array.isArray(queueArr) ? queueArr : [];
-        try {
-          localStorage.setItem(EVENT_QUEUE_STORAGE_KEY, JSON.stringify(state.eventQueue));
-        } catch (e) {}
-      }
-
-      function getEffectiveSupabaseCredentials() {
-        const urlInp = document.getElementById('sbProjectUrlInput');
-        const keyInp = document.getElementById('sbAnonKeyInput');
-        const rawUrl = (urlInp && urlInp.value ? urlInp.value : (state.supabase && state.supabase.url) || '')
-          .trim()
-          .replace(/\/+$/, '')
-          .replace(/\/rest\/v1$/i, '');
-        const rawKey = (keyInp && keyInp.value ? keyInp.value : (state.supabase && state.supabase.anonKey) || '')
-          .trim();
-        return { url: rawUrl, anonKey: rawKey };
-      }
-
-      function buildAuditEventPayload(opts = {}) {
-        const d = state.drivers[state.selectedDriverId] || {};
-        const sec = getActiveSectorObj() || {};
-        const pt = opts.point || (state.selectedPointKey ? findPointByKey(state.selectedPointKey) : null);
-
-        return {
-          id: opts.id || `EVT-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          journey_id: opts.journeyId || getCurrentJourneyId(),
-          driver_id: opts.driverId !== undefined ? opts.driverId : (d.id || null),
-          driver_name: opts.driverName !== undefined ? opts.driverName : (d.name || null),
-          sector_id: opts.sectorId !== undefined ? opts.sectorId : (sec.id || null),
-          sector_name: opts.sectorName !== undefined ? opts.sectorName : (sec.name || null),
-          plate: opts.plate !== undefined ? opts.plate : (state.plate || null),
-          event_type: opts.eventType || 'unknown_event',
-          point_id: opts.pointId !== undefined ? opts.pointId : (pt ? pt.id : null),
-          point_name: opts.pointName !== undefined ? opts.pointName : (pt ? pt.name : null),
-          is_spot: opts.isSpot !== undefined ? Boolean(opts.isSpot) : Boolean(pt && pt.isSpot),
-          odometer: opts.odometer !== undefined && opts.odometer !== null && opts.odometer !== ''
-            ? Number(opts.odometer)
-            : null,
-          recorded_at: opts.recordedAt || new Date().toISOString(),
-          details: opts.details || {}
-        };
-      }
-
-      async function postSingleAuditEvent(payload) {
-        const { url, anonKey } = getEffectiveSupabaseCredentials();
-        if (!url || !anonKey) {
-          return { ok: false, reason: 'not_configured' };
-        }
-        const endpoint = `${url}/rest/v1/coletapro_events`;
-        const resp = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': anonKey,
-            'Authorization': `Bearer ${anonKey}`,
-            'Prefer': 'return=minimal'
-          },
-          body: JSON.stringify(payload)
-        });
-        if (!resp.ok) {
-          const errTxt = await resp.text().catch(() => resp.statusText);
-          throw new Error(`[coletapro_events] HTTP ${resp.status}: ${errTxt}`);
-        }
-        return { ok: true };
-      }
-
-      async function registrarEventoColetaPro(opts = {}) {
-        const payload = buildAuditEventPayload(opts);
-        const queue = loadPersistedEventQueue();
-        const { url, anonKey } = getEffectiveSupabaseCredentials();
-
-        if (!url || !anonKey) {
-          queue.push(payload);
-          persistEventQueue(queue);
-          return { ok: false, queued: true, reason: 'not_configured', payload };
-        }
-
-        if (!state.isOnline || navigator.onLine === false) {
-          queue.push(payload);
-          persistEventQueue(queue);
-          return { ok: false, queued: true, reason: 'offline', payload };
-        }
-
-        try {
-          await postSingleAuditEvent(payload);
-          return { ok: true, queued: false, payload };
-        } catch (err) {
-          console.error('Erro ao gravar em coletapro_events:', err);
-          queue.push(payload);
-          persistEventQueue(queue);
-          return { ok: false, queued: true, error: err.message, payload };
-        }
-      }
-
-      async function flushAuditEventQueue() {
-        const queue = loadPersistedEventQueue();
-        if (!queue.length) return { flushed: 0, remaining: 0 };
-        const { url, anonKey } = getEffectiveSupabaseCredentials();
-        if (!url || !anonKey || !state.isOnline || navigator.onLine === false) {
-          return { flushed: 0, remaining: queue.length };
-        }
-
-        const remaining = [];
-        let flushed = 0;
-
-        for (const item of queue) {
-          try {
-            await postSingleAuditEvent(item);
-            flushed += 1;
-          } catch (err) {
-            remaining.push(item);
-          }
-        }
-
-        persistEventQueue(remaining);
-        return { flushed, remaining: remaining.length };
-      }
-
-      function wrapAuditFn(fnName, handler) {
-        try {
-          const scope = typeof window !== 'undefined' ? window : globalThis;
-          const orig = scope[fnName];
-          if (typeof orig === 'function' && !orig._auditWrapped) {
-            const wrapped = function (...args) {
-              return handler.call(this, orig, args);
-            };
-            wrapped._auditWrapped = true;
-            scope[fnName] = wrapped;
-          }
-        } catch (err) {
-          console.error(`Falha ao envolver ${fnName} para auditoria:`, err);
-        }
-      }
-
-      function installAuditHooks() {
-        // 1. Login / Reconhecimento Facial
-        wrapAuditFn('runFaceScan', function (orig, args) {
-          const d = state.drivers[state.selectedDriverId] || {};
-          registrarEventoColetaPro({
-            eventType: 'face_login_attempt',
-            driverId: d.id,
-            driverName: d.name,
-            odometer: state.odoStart,
-            details: {
-              matricula: d.reg || null,
-              confiancaEsperada: d.conf || null,
-              horaLocal: nowHMS()
-            }
-          });
-          const res = orig.apply(this, args);
-          setTimeout(() => {
-            if (state.facialVerified) {
-              const drv = state.drivers[state.selectedDriverId] || {};
-              registrarEventoColetaPro({
-                eventType: 'face_login_validated',
-                driverId: drv.id,
-                driverName: drv.name,
-                odometer: state.odoStart,
-                details: {
-                  matricula: drv.reg || null,
-                  confianca: state.facialConfidence || drv.conf || null,
-                  provaDeVida: true,
-                  horaLocal: nowHMS()
-                }
-              });
-              triggerAutoSupabaseSync('Login facial');
-            }
-          }, 720);
-          return res;
-        });
-
-        // 2. Início da Jornada (Setor, Placa, KM Inicial)
-        wrapAuditFn('startJourneyFromLink', function (orig, args) {
-          const res = orig.apply(this, args);
-          if (state.journeyStarted) {
-            const sec = getActiveSectorObj() || {};
-            const sched = getActiveScheduleObj(sec);
-            registrarEventoColetaPro({
-              eventType: 'journey_start',
-              sectorId: sec.id,
-              sectorName: sec.name,
-              plate: state.plate,
-              odometer: state.odoStart,
-              details: {
-                kmInicial: state.odoStart,
-                placa: state.plate,
-                modoSetor: sec.mode || null,
-                programacao: sched ? sched.title : null,
-                horaLocal: nowHMS()
-              }
-            });
-            triggerAutoSupabaseSync('Início de jornada');
-          }
-          return res;
-        });
-
-        // 3. Início e Fim de Deslocamento até o Ponto
-        wrapAuditFn('beginDisplacement', function (orig, args) {
-          const pt = findPointByKey(state.selectedPointKey);
-          const res = orig.apply(this, args);
-          if (pt && state.displacement.running) {
-            registrarEventoColetaPro({
-              eventType: 'displacement_start',
-              point: pt,
-              pointId: pt.id,
-              pointName: pt.name,
-              isSpot: pt.isSpot,
-              plate: state.plate,
-              odometer: state.odoStart,
-              details: {
-                endereco: pt.address || null,
-                janela: pt.window || null,
-                horaSaida: state.displacement.startedAtStr
-              }
-            });
-            triggerAutoSupabaseSync('Início deslocamento');
-          }
-          return res;
-        });
-
-        wrapAuditFn('finishDisplacement', function (orig, args) {
-          const pt = findPointByKey(state.selectedPointKey);
-          const wasRunning = state.displacement.running;
-          const startedStr = state.displacement.startedAtStr;
-          const res = orig.apply(this, args);
-          if (wasRunning && pt) {
-            const disp = pt.rawPoint && pt.rawPoint.displacement ? pt.rawPoint.displacement : state.displacement;
-            registrarEventoColetaPro({
-              eventType: 'displacement_end',
-              point: pt,
-              pointId: pt.id,
-              pointName: pt.name,
-              isSpot: pt.isSpot,
-              plate: state.plate,
-              odometer: state.odoStart,
-              details: {
-                endereco: pt.address || null,
-                horaSaida: startedStr || disp.startedAtStr || null,
-                horaChegada: disp.endedAtStr || nowHMS(),
-                duracaoMs: disp.durationMs || 0,
-                duracaoFormatada: disp.durationStr || '00:00:00'
-              }
-            });
-            triggerAutoSupabaseSync('Fim deslocamento');
-          }
-          return res;
-        });
-
-        // 4. Início e Fim da Coleta no Ponto
-        wrapAuditFn('openCollectionForm', function (orig, args) {
-          const pt = findPointByKey(state.selectedPointKey);
-          const hadRunningDisp = state.displacement.running && pt && state.displacement.pointKey === pt.key;
-          const prevDispStart = state.displacement.startedAtStr;
-          const res = orig.apply(this, args);
-
-          if (!state.occurrence.paused && pt) {
-            if (hadRunningDisp && pt.rawPoint && pt.rawPoint.displacement) {
-              const disp = pt.rawPoint.displacement;
-              registrarEventoColetaPro({
-                eventType: 'displacement_end',
-                point: pt,
-                pointId: pt.id,
-                pointName: pt.name,
-                isSpot: pt.isSpot,
-                plate: state.plate,
-                odometer: state.odoStart,
-                details: {
-                  endereco: pt.address || null,
-                  horaSaida: prevDispStart || disp.startedAtStr || null,
-                  horaChegada: disp.endedAtStr || nowHMS(),
-                  duracaoMs: disp.durationMs || 0,
-                  duracaoFormatada: disp.durationStr || '00:00:00',
-                  encerradoAoIniciarColeta: true
-                }
-              });
-            }
-
-            registrarEventoColetaPro({
-              eventType: 'collection_start',
-              point: pt,
-              pointId: pt.id,
-              pointName: pt.name,
-              isSpot: pt.isSpot,
-              plate: state.plate,
-              odometer: state.odoStart,
-              details: {
-                residuosPermitidos: pt.allowedWastes || [],
-                deslocamentoAnterior: (pt.rawPoint && pt.rawPoint.displacement && pt.rawPoint.displacement.durationStr) || null,
-                horaInicioColeta: nowHMS()
-              }
-            });
-            triggerAutoSupabaseSync('Início coleta');
-          }
-          return res;
-        });
-
-        wrapAuditFn('saveCollectionRecord', function (orig, args) {
-          const prevTopId = state.records[0] ? state.records[0].id : null;
-          const pt = findPointByKey(state.selectedPointKey);
-          const res = orig.apply(this, args);
-          const newTop = state.records[0];
-          if (newTop && newTop.id !== prevTopId) {
-            const disp = pt && pt.rawPoint && pt.rawPoint.displacement ? pt.rawPoint.displacement : null;
-            registrarEventoColetaPro({
-              eventType: newTop.status === 'Coletado' ? 'collection_end' : 'collection_exception',
-              point: pt,
-              pointId: pt ? pt.id : null,
-              pointName: newTop.pointName,
-              isSpot: Boolean(newTop.isSpot),
-              plate: state.plate,
-              odometer: state.odoStart,
-              details: {
-                registroId: newTop.id,
-                status: newTop.status,
-                residuo: newTop.waste || null,
-                quantidade: newTop.quantity || null,
-                unidade: newTop.unit || null,
-                motivoExcecao: newTop.reason || null,
-                divergente: Boolean(newTop.flagged),
-                deslocamentoDuracao: newTop.displacementStr || null,
-                deslocamentoInicio: disp ? disp.startedAtStr : null,
-                deslocamentoFim: disp ? disp.endedAtStr : null,
-                fotoAntes: newTop.photoBefore || null,
-                fotoDepois: newTop.photoAfter || null,
-                observacao: newTop.note || '',
-                horaFimColeta: nowHMS()
-              }
-            });
-            triggerAutoSupabaseSync('Fim coleta');
-          }
-          return res;
-        });
-
-        // 5. Ocorrências / Pausas (Início e Fim)
-        wrapAuditFn('startJourneyPause', function (orig, args) {
-          const wasPaused = state.occurrence.paused;
-          const res = orig.apply(this, args);
-          if (!wasPaused && state.occurrence.paused) {
-            const latestHist = state.occurrence.history[0] || {};
-            registrarEventoColetaPro({
-              eventType: 'pause_start',
-              plate: state.plate,
-              odometer: state.odoStart,
-              details: {
-                pausaId: latestHist.id || null,
-                motivo: state.occurrence.activeReason,
-                observacao: state.occurrence.activeNote || '',
-                horaInicioPausa: state.occurrence.pausedAtStr || nowHMS()
-              }
-            });
-            triggerAutoSupabaseSync('Início pausa');
-          }
-          return res;
-        });
-
-        wrapAuditFn('resumeJourneyPause', function (orig, args) {
-          const wasPaused = state.occurrence.paused;
-          const prevReason = state.occurrence.activeReason;
-          const prevStart = state.occurrence.pausedAtStr;
-          const res = orig.apply(this, args);
-          if (wasPaused && !state.occurrence.paused) {
-            const histItem = state.occurrence.history.find((h) => h.startStr === prevStart) || state.occurrence.history[0] || {};
-            registrarEventoColetaPro({
-              eventType: 'pause_end',
-              plate: state.plate,
-              odometer: state.odoStart,
-              details: {
-                pausaId: histItem.id || null,
-                motivo: prevReason,
-                horaInicioPausa: prevStart || null,
-                horaFimPausa: histItem.endStr || nowHMS(),
-                duracaoPausa: histItem.durationStr || null
-              }
-            });
-            triggerAutoSupabaseSync('Fim pausa');
-          }
-          return res;
-        });
-
-        // 6. Refeição (Início e Fim)
-        wrapAuditFn('startMeal', function (orig, args) {
-          const res = orig.apply(this, args);
-          registrarEventoColetaPro({
-            eventType: 'meal_start',
-            plate: state.plate,
-            odometer: state.odoStart,
-            details: {
-              statusRefeicao: state.meal.status,
-              horaInicioRefeicao: state.meal.startTime || nowHMS()
-            }
-          });
-          triggerAutoSupabaseSync('Início refeição');
-          return res;
-        });
-
-        wrapAuditFn('endMeal', function (orig, args) {
-          const res = orig.apply(this, args);
-          registrarEventoColetaPro({
-            eventType: 'meal_end',
-            plate: state.plate,
-            odometer: state.odoStart,
-            details: {
-              statusRefeicao: state.meal.status,
-              horaInicioRefeicao: state.meal.startTime || null,
-              horaFimRefeicao: state.meal.endTime || nowHMS(),
-              duracao: computeMealDuration()
-            }
-          });
-          triggerAutoSupabaseSync('Fim refeição');
-          return res;
-        });
-
-        // 7. SOS / Defeito
-        wrapAuditFn('applySosTime', function (orig, args) {
-          const kind = args[0];
-          const res = orig.apply(this, args);
-          registrarEventoColetaPro({
-            eventType: kind === 'end' ? 'sos_resolved' : (kind === 'start' ? 'sos_attending' : 'sos_alert'),
-            plate: state.plate,
-            odometer: state.odoStart,
-            details: {
-              acao: kind,
-              statusSos: state.sos.status,
-              gridCell: state.sos.gridCell || null,
-              defeito: state.sos.defect || '',
-              horaSolicitacao: state.sos.timeReq || null,
-              horaInicioAtendimento: state.sos.timeStart || null,
-              horaFimAtendimento: state.sos.timeEnd || null
-            }
-          });
-          triggerAutoSupabaseSync('SOS');
-          return res;
-        });
-
-        wrapAuditFn('saveSosFromForm', function (orig, args) {
-          const res = orig.apply(this, args);
-          registrarEventoColetaPro({
-            eventType: 'sos_saved',
-            plate: state.plate,
-            odometer: state.odoStart,
-            details: {
-              statusSos: state.sos.status,
-              gridCell: state.sos.gridCell || null,
-              defeito: state.sos.defect || '',
-              horaSolicitacao: state.sos.timeReq || null,
-              horaInicioAtendimento: state.sos.timeStart || null,
-              horaFimAtendimento: state.sos.timeEnd || null
-            }
-          });
-          triggerAutoSupabaseSync('Salvar SOS');
-          return res;
-        });
-
-        // 8. Encerramento da Jornada
-        wrapAuditFn('confirmCloseRoute', function (orig, args) {
-          const wasClosed = state.routeClosed;
-          const res = orig.apply(this, args);
-          if (!wasClosed && state.routeClosed) {
-            const distanceKm = (typeof state.odoEnd === 'number' && !isNaN(state.odoEnd))
-              ? (state.odoEnd - state.odoStart)
-              : null;
-            registrarEventoColetaPro({
-              eventType: 'journey_end',
-              plate: state.plate,
-              odometer: state.odoEnd,
-              details: {
-                protocolo: state.closedProtocol || null,
-                kmInicial: state.odoStart,
-                kmFinal: state.odoEnd,
-                distanciaPercorridaKm: distanceKm,
-                totalApontamentos: state.records.length,
-                totalPausas: state.occurrence.history.length,
-                refeicaoStatus: state.meal.status,
-                sosStatus: state.sos.status,
-                horaEncerramento: nowHMS()
-              }
-            });
-            triggerAutoSupabaseSync('Fim da jornada');
-          }
-          return res;
-        });
-
-        // 9. Descarregar fila de eventos quando sincronizar ou voltar online
-        wrapAuditFn('syncOfflineQueue', function (orig, args) {
-          const res = orig.apply(this, args);
-          if (state.isOnline) {
-            flushAuditEventQueue().catch(() => {});
-          }
-          return res;
-        });
-
-        wrapAuditFn('toggleNetworkState', function (orig, args) {
-          const res = orig.apply(this, args);
-          if (state.isOnline) {
-            flushAuditEventQueue().catch(() => {});
-          }
-          return res;
         });
       }
 
-
-      document.addEventListener('DOMContentLoaded', () => {
-        const firstPt = getCurrentRoutePoints()[0];
-        if (firstPt) state.selectedPointKey = firstPt.key;
-        bindAllEvents();
-        installAuditHooks();
-        if (state.isOnline) {
-          flushAuditEventQueue().catch(() => {});
-        }
-        initDarkMode();
-        renderAll();
-        setInterval(updateLiveClocksAndTimers, 1000);
-      });
+      initDarkMode();
+      bindEvents();
+      renderAll();
+      if (isSupabaseConfigured() && state.isOnline) {
+        pullStateFromSupabase(false);
+      }
+      setInterval(updateLiveClocksAndTimers, 1000);
     })();
   </script>
 </body>
