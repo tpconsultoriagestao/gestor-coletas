@@ -4267,7 +4267,11 @@ create table if not exists coletapro_events (
               : `Rota ${String(idx + 1).padStart(2, '0')}`,
             driverName: driverPool[idx % driverPool.length].name.toUpperCase()
           }));
-        return [liveRow, ...otherRows];
+        // Rotas de setores "Autonomia" aparecem primeiro (ordem original mantida dentro de cada grupo)
+        const isAutonomiaRoute = (row) => String(row.routeLabel || '').startsWith('Autonomia');
+        return [liveRow, ...otherRows].sort(
+          (a, b) => Number(isAutonomiaRoute(b)) - Number(isAutonomiaRoute(a))
+        );
       }
 
       function renderProgressBarCell(done, total, mode = 'auto') {
