@@ -412,12 +412,31 @@
                     </div>
 
                     <div>
-                      <label for="selectDriver" class="block text-[11px] font-bold text-slate-700 mb-1">Motorista</label>
-                      <select id="selectDriver" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                        <option value="DRV-01">Carlos Eduardo Mendes • Mat. 2041</option>
-                        <option value="DRV-02">Mariana Souza Rocha • Mat. 2089</option>
-                        <option value="DRV-03">Roberto Lima Santos • Mat. 2114</option>
-                      </select>
+                      <div class="flex items-center justify-between gap-1 mb-1">
+                        <label for="selectDriver" class="block text-[11px] font-bold text-slate-700">Motorista</label>
+                        <div class="flex items-center gap-1">
+                          <button id="btnToggleEditDriver" type="button" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-emerald-50 border border-slate-300 text-[10px] font-bold text-slate-800 hover:text-emerald-800 cursor-pointer" title="Editar nome do motorista">
+                            ✏️ Editar Nome
+                          </button>
+                          <button id="btnDeleteCurrentDriver" type="button" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-50 border border-slate-300 text-[10px] font-bold text-rose-700 cursor-pointer" title="Excluir motorista">
+                            🗑️ Excluir
+                          </button>
+                        </div>
+                      </div>
+                      <select id="selectDriver" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+
+                      <div id="editDriverDrawer" class="hidden mt-2 rounded-xl bg-emerald-50/80 border border-emerald-200 p-2 space-y-1.5">
+                        <label for="editDriverNameInput" class="block text-[10px] font-bold text-emerald-950">Nome do Motorista</label>
+                        <input id="editDriverNameInput" type="text" placeholder="Digite o nome completo..." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                        <div class="flex items-center justify-end gap-1.5">
+                          <button id="btnCancelEditDriver" type="button" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[10px] font-bold text-slate-700 cursor-pointer">
+                            Cancelar
+                          </button>
+                          <button id="btnConfirmEditDriver" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold cursor-pointer">
+                            Salvar Nome
+                          </button>
+                        </div>
+                      </div>
                     </div>
 
                     <!-- Área visual da câmera facial -->
@@ -1469,11 +1488,20 @@
         'Eletrônicos'
       ];
 
-      const DRIVERS = {
-        'DRV-01': { id: 'DRV-01', name: 'Carlos Eduardo Mendes', initials: 'CE', reg: 'Mat. 2041', conf: '99.4%' },
-        'DRV-02': { id: 'DRV-02', name: 'Mariana Souza Rocha', initials: 'MS', reg: 'Mat. 2089', conf: '99.1%' },
-        'DRV-03': { id: 'DRV-03', name: 'Roberto Lima Santos', initials: 'RL', reg: 'Mat. 2114', conf: '98.8%' }
-      };
+      function buildInitialDrivers() {
+        return {
+          'DRV-01': { id: 'DRV-01', name: 'Carlos Eduardo Mendes', initials: 'CE', reg: 'Mat. 2041', conf: '99.4%' },
+          'DRV-02': { id: 'DRV-02', name: 'Mariana Souza Rocha', initials: 'MS', reg: 'Mat. 2089', conf: '99.1%' },
+          'DRV-03': { id: 'DRV-03', name: 'Roberto Lima Santos', initials: 'RL', reg: 'Mat. 2114', conf: '98.8%' }
+        };
+      }
+
+      function computeInitials(fullName) {
+        const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return 'MT';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
 
       const SOS_CELLS = [
         { code: 'G1', label: 'Motor' },
@@ -1628,7 +1656,9 @@
         webTab: 'monitor',
         routeFilter: 'TODOS',
         isOnline: true,
+        drivers: buildInitialDrivers(),
         selectedDriverId: 'DRV-01',
+        editDriverDrawerOpen: false,
         facialVerified: false,
         facialConfidence: null,
         journeyStarted: false,
@@ -1807,7 +1837,7 @@
       }
 
       function goToScreen(screenName) {
-        const driver = DRIVERS[state.selectedDriverId];
+        const driver = state.drivers[state.selectedDriverId];
         if (screenName !== 'facial' && !state.facialVerified) {
           state.facialVerified = true;
           state.facialConfidence = driver.conf;
@@ -1824,8 +1854,67 @@
         renderAll();
       }
 
+      function toggleEditDriverDrawer(open) {
+        const d = ensureValidDriverSelection();
+        const shouldOpen = open !== undefined ? Boolean(open) : !state.editDriverDrawerOpen;
+        state.editDriverDrawerOpen = shouldOpen;
+        renderAll();
+        if (shouldOpen) {
+          const inp = document.getElementById('editDriverNameInput');
+          if (inp) {
+            inp.value = d.name;
+            inp.focus();
+            inp.select();
+          }
+        }
+      }
+
+      function saveEditedDriverName() {
+        const d = ensureValidDriverSelection();
+        const inp = document.getElementById('editDriverNameInput');
+        const newName = (inp ? inp.value : '').trim();
+        if (!newName) {
+          showToast('Informe um nome válido para o motorista.', 'error');
+          return;
+        }
+        d.name = newName;
+        d.initials = computeInitials(newName);
+        state.editDriverDrawerOpen = false;
+        renderAll();
+        showToast(`Nome do motorista atualizado para "${newName}".`, 'success');
+      }
+
+      function deleteCurrentDriver() {
+        const ids = Object.keys(state.drivers);
+        if (ids.length <= 1) {
+          showToast('É necessário manter ao menos 1 motorista cadastrado.', 'warning');
+          return;
+        }
+        const currId = state.selectedDriverId;
+        const removed = state.drivers[currId];
+        if (!removed) return;
+
+        const idx = ids.indexOf(currId);
+        delete state.drivers[currId];
+
+        const remainingIds = Object.keys(state.drivers);
+        const nextId = remainingIds[Math.max(0, idx - 1)] || remainingIds[0];
+        state.selectedDriverId = nextId;
+        state.editDriverDrawerOpen = false;
+        state.facialVerified = false;
+        state.facialConfidence = null;
+
+        document.getElementById('facialBadge').textContent = 'Pendente';
+        document.getElementById('facialBadge').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700';
+        document.getElementById('facialConfidenceTag').textContent = 'Confiança: —';
+        document.getElementById('facialScanStatus').textContent = 'Pronto para leitura facial';
+
+        renderAll();
+        showToast(`Motorista "${removed.name}" excluído.`, 'warning');
+      }
+
       function runFaceScan() {
-        const driver = DRIVERS[state.selectedDriverId];
+        const driver = state.drivers[state.selectedDriverId];
         const scanLine = document.getElementById('facialScanLine');
         const btn = document.getElementById('btnTriggerFaceScan');
 
@@ -1852,7 +1941,7 @@
       }
 
       function startJourneyFromLink() {
-        const driver = DRIVERS[state.selectedDriverId];
+        const driver = state.drivers[state.selectedDriverId];
         if (!state.facialVerified) {
           state.facialVerified = true;
           state.facialConfidence = driver.conf;
@@ -2679,7 +2768,9 @@
           webTab: state.webTab,
           routeFilter: 'TODOS',
           isOnline: currentOnline,
+          drivers: buildInitialDrivers(),
           selectedDriverId: 'DRV-01',
+          editDriverDrawerOpen: false,
           facialVerified: false,
           facialConfidence: null,
           journeyStarted: false,
@@ -2842,7 +2933,7 @@
       }
 
       function renderHeaderAndNetwork() {
-        const driver = DRIVERS[state.selectedDriverId];
+        const driver = ensureValidDriverSelection();
         const sec = getActiveSectorObj();
         const statusEl = document.getElementById('headerActiveStatusBadge');
 
@@ -2928,15 +3019,54 @@
         document.getElementById('appHeaderTitle').textContent = m.title;
       }
 
+      function ensureValidDriverSelection() {
+        const ids = Object.keys(state.drivers);
+        if (ids.length === 0) {
+          state.drivers['DRV-01'] = { id: 'DRV-01', name: 'Carlos Eduardo Mendes', initials: 'CE', reg: 'Mat. 2041', conf: '99.4%' };
+          state.selectedDriverId = 'DRV-01';
+          return state.drivers['DRV-01'];
+        }
+        if (!state.drivers[state.selectedDriverId]) {
+          state.selectedDriverId = ids[0];
+        }
+        return state.drivers[state.selectedDriverId];
+      }
+
       function renderFacial() {
-        const d = DRIVERS[state.selectedDriverId];
-        document.getElementById('selectDriver').value = state.selectedDriverId;
+        const d = ensureValidDriverSelection();
+        const sel = document.getElementById('selectDriver');
+        const ids = Object.keys(state.drivers);
+        sel.innerHTML = ids
+          .map((id) => {
+            const drv = state.drivers[id];
+            return `<option value="${drv.id}">${drv.name} • ${drv.reg}</option>`;
+          })
+          .join('');
+        sel.value = d.id;
+
         document.getElementById('facialAvatar').textContent = d.initials;
         document.getElementById('facialDriverName').textContent = d.name;
+
+        const drawer = document.getElementById('editDriverDrawer');
+        const nameInp = document.getElementById('editDriverNameInput');
+        if (drawer) {
+          drawer.classList.toggle('hidden', !state.editDriverDrawerOpen);
+          if (state.editDriverDrawerOpen && nameInp && document.activeElement !== nameInp) {
+            nameInp.value = d.name;
+          }
+        }
+
+        const btnDel = document.getElementById('btnDeleteCurrentDriver');
+        if (btnDel) {
+          const singleDriver = ids.length <= 1;
+          btnDel.disabled = singleDriver;
+          btnDel.classList.toggle('opacity-45', singleDriver);
+          btnDel.classList.toggle('cursor-not-allowed', singleDriver);
+        }
       }
 
       function renderVinculo() {
-        const d = DRIVERS[state.selectedDriverId];
+        const d = state.drivers[state.selectedDriverId];
         document.getElementById('vinculoDriverName').textContent = d.name;
         document.getElementById('vinculoConfValue').textContent = state.facialConfidence || d.conf;
         document.getElementById('vinculoRegValue').textContent = d.reg;
@@ -2968,7 +3098,7 @@
       }
 
       function renderHub() {
-        const d = DRIVERS[state.selectedDriverId];
+        const d = state.drivers[state.selectedDriverId];
         const sec = getActiveSectorObj();
         const pts = getCurrentRoutePoints();
         const doneCount = pts.filter((p) => p.status !== 'Pendente').length;
@@ -3337,7 +3467,7 @@
         document.getElementById('kpiOfflineQueue').textContent = state.syncQueue.length;
         document.getElementById('kpiNetStateSub').textContent = state.isOnline ? 'Rede online' : 'Fila local ativa';
 
-        const d = DRIVERS[state.selectedDriverId];
+        const d = ensureValidDriverSelection();
         const sec = getActiveSectorObj();
         document.getElementById('monActiveDriver').textContent = state.facialVerified ? `${d.name} (${d.conf})` : 'Aguardando biometria';
         document.getElementById('monActiveSectorPlate').textContent = state.journeyStarted ? `${sec.name} • ${state.plate}` : 'Jornada não iniciada';
@@ -3696,9 +3826,21 @@
           document.getElementById('facialScanStatus').textContent = 'Pronto para leitura facial';
           renderAll();
         });
+        document.getElementById('btnToggleEditDriver').addEventListener('click', () => toggleEditDriverDrawer());
+        document.getElementById('btnConfirmEditDriver').addEventListener('click', saveEditedDriverName);
+        document.getElementById('btnCancelEditDriver').addEventListener('click', () => toggleEditDriverDrawer(false));
+        document.getElementById('editDriverNameInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            saveEditedDriverName();
+          } else if (e.key === 'Escape') {
+            toggleEditDriverDrawer(false);
+          }
+        });
+        document.getElementById('btnDeleteCurrentDriver').addEventListener('click', deleteCurrentDriver);
         document.getElementById('btnTriggerFaceScan').addEventListener('click', runFaceScan);
         document.getElementById('btnAdvanceFromFacial').addEventListener('click', () => {
-          const d = DRIVERS[state.selectedDriverId];
+          const d = state.drivers[state.selectedDriverId];
           if (!state.facialVerified) {
             state.facialVerified = true;
             state.facialConfidence = d.conf;
