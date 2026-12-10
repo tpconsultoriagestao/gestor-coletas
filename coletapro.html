@@ -4456,579 +4456,6 @@ create table if not exists coletapro_events (
         }
       }
 
-      // =========================================================================
-      // AUDITORIA COMPLETA DE EVENTOS DA JORNADA (`coletapro_events`)
-      // =========================================================================
-      const EVENT_QUEUE_STORAGE_KEY = 'coletapro_event_queue_v1';
-
-      function getCurrentJourneyId() {
-        const d = state.drivers[state.selectedDriverId] || {};
-        return `JRN-${d.id || 'DRV-01'}-${state.plate || 'DEFAULT'}`;
-      }
-
-      function loadPersistedEventQueue() {
-        try {
-          const raw = localStorage.getItem(EVENT_QUEUE_STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) return parsed;
-          }
-        } catch (e) {}
-        return Array.isArray(state.eventQueue) ? state.eventQueue : [];
-      }
-
-      function persistEventQueue(queueArr) {
-        state.eventQueue = Array.isArray(queueArr) ? queueArr : [];
-        try {
-          localStorage.setItem(EVENT_QUEUE_STORAGE_KEY, JSON.stringify(state.eventQueue));
-        } catch (e) {}
-      }
-
-      function getEffectiveSupabaseCredentials() {
-        const urlInp = document.getElementById('sbProjectUrlInput');
-        const keyInp = document.getElementById('sbAnonKeyInput');
-        const rawUrl = (urlInp && urlInp.value ? urlInp.value : (state.supabase && state.supabase.url) || '')
-          .trim()
-          .replace(/\/+$/, '')
-          .replace(/\/rest\/v1$/i, '');
-        const rawKey = (keyInp && keyInp.value ? keyInp.value : (state.supabase && state.supabase.anonKey) || '')
-          .trim();
-        return { url: rawUrl, anonKey: rawKey };
-      }
-
-      function buildAuditEventPayload(opts = {}) {
-        const d = state.drivers[state.selectedDriverId] || {};
-        const sec = getActiveSectorObj() || {};
-        const pt = opts.point || (state.selectedPointKey ? findPointByKey(state.selectedPointKey) : null);
-
-        return {
-          id: opts.id || `EVT-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          journey_id: opts.journeyId || getCurrentJourneyId(),
-          driver_id: opts.driverId !== undefined ? opts.driverId : (d.id || null),
-          driver_name: opts.driverName !== undefined ? opts.driverName : (d.name || null),
-          sector_id: opts.sectorId !== undefined ? opts.sectorId : (sec.id || null),
-          sector_name: opts.sectorName !== undefined ? opts.sectorName : (sec.name || null),
-          plate: opts.plate !== undefined ? opts.plate : (state.plate || null),
-          event_type: opts.eventType || 'unknown_event',
-          point_id: opts.pointId !== undefined ? opts.pointId : (pt ? pt.id : null),
-          point_name: opts.pointName !== undefined ? opts.pointName : (pt ? pt.name : null),
-          is_spot: opts.isSpot !== undefined ? Boolean(opts.isSpot) : Boolean(pt && pt.isSpot),
-          odometer: opts.odometer !== undefined && opts.odometer !== null && opts.odometer !== ''
-            ? Number(opts.odometer)
-            : null,
-          recorded_at: opts.recordedAt || new Date().toISOString(),
-          details: opts.details || {}
-        };
-      }
-
-      async function postSingleAuditEvent(payload) {
-        const { url, anonKey } = getEffectiveSupabaseCredentials();
-        if (!url || !anonKey) {
-          return { ok: false, reason: 'not_configured' };
-        }
-        const endpoint = `${url}/rest/v1/coletapro_events`;
-        const resp = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': anonKey,
-            'Authorization': `Bearer ${anonKey}`,
-            'Prefer': 'return=minimal'
-          },
-          body: JSON.stringify(payload)
-        });
-        if (!resp.ok) {
-          const errTxt = await resp.text().catch(() => resp.statusText);
-          throw new Error(`[coletapro_events] HTTP ${resp.status}: ${errTxt}`);
-        }
-        return { ok: true };
-      }
-
-      async function registrarEventoColetaPro(opts = {}) {
-        const payload = buildAuditEventPayload(opts);
-        const queue = loadPersistedEventQueue();
-        const { url, anonKey } = getEffectiveSupabaseCredentials();
-
-        if (!url || !anonKey) {
-          queue.push(payload);
-          persistEventQueue(queue);
-          return { ok: false, queued: true, reason: 'not_configured', payload };
-        }
-
-        if (!state.isOnline || navigator.onLine === false) {
-          queue.push(payload);
-          persistEventQueue(queue);
-          return { ok: false, queued: true, reason: 'offline', payload };
-        }
-
-        try {
-          await postSingleAuditEvent(payload);
-          return { ok: true, queued: false, payload };
-        } catch (err) {
-          console.error('Erro ao gravar em coletapro_events:', err);
-          queue.push(payload);
-          persistEventQueue(queue);
-          return { ok: false, queued: true, error: err.message, payload };
-        }
-      }
-
-      async function flushAuditEventQueue() {
-        const queue = loadPersistedEventQueue();
-        if (!queue.length) return { flushed: 0, remaining: 0 };
-        const { url, anonKey } = getEffectiveSupabaseCredentials();
-        if (!url || !anonKey || !state.isOnline || navigator.onLine === false) {
-          return { flushed: 0, remaining: queue.length };
-        }
-
-        const remaining = [];
-        let flushed = 0;
-
-        for (const item of queue) {
-          try {
-            await postSingleAuditEvent(item);
-            flushed += 1;
-          } catch (err) {
-            remaining.push(item);
-          }
-        }
-
-        persistEventQueue(remaining);
-        return { flushed, remaining: remaining.length };
-      }
-
-      function installAuditHooks() {
-        // 1. Login / Reconhecimento Facial
-        if (typeof runFaceScan === 'function' && !runFaceScan._auditWrapped) {
-          const origRunFaceScan = runFaceScan;
-          runFaceScan = function (...args) {
-            const d = state.drivers[state.selectedDriverId] || {};
-            registrarEventoColetaPro({
-              eventType: 'face_login_attempt',
-              driverId: d.id,
-              driverName: d.name,
-              odometer: state.odoStart,
-              details: {
-                matricula: d.reg || null,
-                confiancaEsperada: d.conf || null,
-                horaLocal: nowHMS()
-              }
-            });
-            const res = origRunFaceScan.apply(this, args);
-            setTimeout(() => {
-              if (state.facialVerified) {
-                const drv = state.drivers[state.selectedDriverId] || {};
-                registrarEventoColetaPro({
-                  eventType: 'face_login_validated',
-                  driverId: drv.id,
-                  driverName: drv.name,
-                  odometer: state.odoStart,
-                  details: {
-                    matricula: drv.reg || null,
-                    confianca: state.facialConfidence || drv.conf || null,
-                    provaDeVida: true,
-                    horaLocal: nowHMS()
-                  }
-                });
-                triggerAutoSupabaseSync('Login facial');
-              }
-            }, 720);
-            return res;
-          };
-          runFaceScan._auditWrapped = true;
-        }
-
-        // 2. Início da Jornada (Setor, Placa, KM Inicial)
-        if (typeof startJourneyFromLink === 'function' && !startJourneyFromLink._auditWrapped) {
-          const origStartJourney = startJourneyFromLink;
-          startJourneyFromLink = function (...args) {
-            const res = origStartJourney.apply(this, args);
-            if (state.journeyStarted) {
-              const sec = getActiveSectorObj() || {};
-              const sched = getActiveScheduleObj(sec);
-              registrarEventoColetaPro({
-                eventType: 'journey_start',
-                sectorId: sec.id,
-                sectorName: sec.name,
-                plate: state.plate,
-                odometer: state.odoStart,
-                details: {
-                  kmInicial: state.odoStart,
-                  placa: state.plate,
-                  modoSetor: sec.mode || null,
-                  programacao: sched ? sched.title : null,
-                  horaLocal: nowHMS()
-                }
-              });
-              triggerAutoSupabaseSync('Início de jornada');
-            }
-            return res;
-          };
-          startJourneyFromLink._auditWrapped = true;
-        }
-
-        // 3. Início e Fim de Deslocamento até o Ponto
-        if (typeof beginDisplacement === 'function' && !beginDisplacement._auditWrapped) {
-          const origBeginDisp = beginDisplacement;
-          beginDisplacement = function (...args) {
-            const pt = findPointByKey(state.selectedPointKey);
-            const res = origBeginDisp.apply(this, args);
-            if (pt && state.displacement.running) {
-              registrarEventoColetaPro({
-                eventType: 'displacement_start',
-                point: pt,
-                pointId: pt.id,
-                pointName: pt.name,
-                isSpot: pt.isSpot,
-                plate: state.plate,
-                odometer: state.odoStart,
-                details: {
-                  endereco: pt.address || null,
-                  janela: pt.window || null,
-                  horaSaida: state.displacement.startedAtStr
-                }
-              });
-              triggerAutoSupabaseSync('Início deslocamento');
-            }
-            return res;
-          };
-          beginDisplacement._auditWrapped = true;
-        }
-
-        if (typeof finishDisplacement === 'function' && !finishDisplacement._auditWrapped) {
-          const origFinishDisp = finishDisplacement;
-          finishDisplacement = function (...args) {
-            const pt = findPointByKey(state.selectedPointKey);
-            const wasRunning = state.displacement.running;
-            const startedStr = state.displacement.startedAtStr;
-            const res = origFinishDisp.apply(this, args);
-            if (wasRunning && pt) {
-              const disp = pt.rawPoint && pt.rawPoint.displacement ? pt.rawPoint.displacement : state.displacement;
-              registrarEventoColetaPro({
-                eventType: 'displacement_end',
-                point: pt,
-                pointId: pt.id,
-                pointName: pt.name,
-                isSpot: pt.isSpot,
-                plate: state.plate,
-                odometer: state.odoStart,
-                details: {
-                  endereco: pt.address || null,
-                  horaSaida: startedStr || disp.startedAtStr || null,
-                  horaChegada: disp.endedAtStr || nowHMS(),
-                  duracaoMs: disp.durationMs || 0,
-                  duracaoFormatada: disp.durationStr || '00:00:00'
-                }
-              });
-              triggerAutoSupabaseSync('Fim deslocamento');
-            }
-            return res;
-          };
-          finishDisplacement._auditWrapped = true;
-        }
-
-        // 4. Início e Fim da Coleta no Ponto
-        if (typeof openCollectionForm === 'function' && !openCollectionForm._auditWrapped) {
-          const origOpenColForm = openCollectionForm;
-          openCollectionForm = function (...args) {
-            const pt = findPointByKey(state.selectedPointKey);
-            const hadRunningDisp = state.displacement.running && pt && state.displacement.pointKey === pt.key;
-            const prevDispStart = state.displacement.startedAtStr;
-            const res = origOpenColForm.apply(this, args);
-
-            if (!state.occurrence.paused && pt) {
-              if (hadRunningDisp && pt.rawPoint && pt.rawPoint.displacement) {
-                const disp = pt.rawPoint.displacement;
-                registrarEventoColetaPro({
-                  eventType: 'displacement_end',
-                  point: pt,
-                  pointId: pt.id,
-                  pointName: pt.name,
-                  isSpot: pt.isSpot,
-                  plate: state.plate,
-                  odometer: state.odoStart,
-                  details: {
-                    endereco: pt.address || null,
-                    horaSaida: prevDispStart || disp.startedAtStr || null,
-                    horaChegada: disp.endedAtStr || nowHMS(),
-                    duracaoMs: disp.durationMs || 0,
-                    duracaoFormatada: disp.durationStr || '00:00:00',
-                    encerradoAoIniciarColeta: true
-                  }
-                });
-              }
-
-              registrarEventoColetaPro({
-                eventType: 'collection_start',
-                point: pt,
-                pointId: pt.id,
-                pointName: pt.name,
-                isSpot: pt.isSpot,
-                plate: state.plate,
-                odometer: state.odoStart,
-                details: {
-                  residuosPermitidos: pt.allowedWastes || [],
-                  deslocamentoAnterior: (pt.rawPoint && pt.rawPoint.displacement && pt.rawPoint.displacement.durationStr) || null,
-                  horaInicioColeta: nowHMS()
-                }
-              });
-              triggerAutoSupabaseSync('Início coleta');
-            }
-            return res;
-          };
-          openCollectionForm._auditWrapped = true;
-        }
-
-        if (typeof saveCollectionRecord === 'function' && !saveCollectionRecord._auditWrapped) {
-          const origSaveCol = saveCollectionRecord;
-          saveCollectionRecord = function (...args) {
-            const prevTopId = state.records[0] ? state.records[0].id : null;
-            const pt = findPointByKey(state.selectedPointKey);
-            const res = origSaveCol.apply(this, args);
-            const newTop = state.records[0];
-            if (newTop && newTop.id !== prevTopId) {
-              const disp = pt && pt.rawPoint && pt.rawPoint.displacement ? pt.rawPoint.displacement : null;
-              registrarEventoColetaPro({
-                eventType: newTop.status === 'Coletado' ? 'collection_end' : 'collection_exception',
-                point: pt,
-                pointId: pt ? pt.id : null,
-                pointName: newTop.pointName,
-                isSpot: Boolean(newTop.isSpot),
-                plate: state.plate,
-                odometer: state.odoStart,
-                details: {
-                  registroId: newTop.id,
-                  status: newTop.status,
-                  residuo: newTop.waste || null,
-                  quantidade: newTop.quantity || null,
-                  unidade: newTop.unit || null,
-                  motivoExcecao: newTop.reason || null,
-                  divergente: Boolean(newTop.flagged),
-                  deslocamentoDuracao: newTop.displacementStr || null,
-                  deslocamentoInicio: disp ? disp.startedAtStr : null,
-                  deslocamentoFim: disp ? disp.endedAtStr : null,
-                  fotoAntes: newTop.photoBefore || null,
-                  fotoDepois: newTop.photoAfter || null,
-                  observacao: newTop.note || '',
-                  horaFimColeta: nowHMS()
-                }
-              });
-              triggerAutoSupabaseSync('Fim coleta');
-            }
-            return res;
-          };
-          saveCollectionRecord._auditWrapped = true;
-        }
-
-        // 5. Ocorrências / Pausas (Início e Fim)
-        if (typeof startJourneyPause === 'function' && !startJourneyPause._auditWrapped) {
-          const origStartPause = startJourneyPause;
-          startJourneyPause = function (...args) {
-            const wasPaused = state.occurrence.paused;
-            const res = origStartPause.apply(this, args);
-            if (!wasPaused && state.occurrence.paused) {
-              const latestHist = state.occurrence.history[0] || {};
-              registrarEventoColetaPro({
-                eventType: 'pause_start',
-                plate: state.plate,
-                odometer: state.odoStart,
-                details: {
-                  pausaId: latestHist.id || null,
-                  motivo: state.occurrence.activeReason,
-                  observacao: state.occurrence.activeNote || '',
-                  horaInicioPausa: state.occurrence.pausedAtStr || nowHMS()
-                }
-              });
-              triggerAutoSupabaseSync('Início pausa');
-            }
-            return res;
-          };
-          startJourneyPause._auditWrapped = true;
-        }
-
-        if (typeof resumeJourneyPause === 'function' && !resumeJourneyPause._auditWrapped) {
-          const origResumePause = resumeJourneyPause;
-          resumeJourneyPause = function (...args) {
-            const wasPaused = state.occurrence.paused;
-            const prevReason = state.occurrence.activeReason;
-            const prevStart = state.occurrence.pausedAtStr;
-            const res = origResumePause.apply(this, args);
-            if (wasPaused && !state.occurrence.paused) {
-              const histItem = state.occurrence.history.find((h) => h.startStr === prevStart) || state.occurrence.history[0] || {};
-              registrarEventoColetaPro({
-                eventType: 'pause_end',
-                plate: state.plate,
-                odometer: state.odoStart,
-                details: {
-                  pausaId: histItem.id || null,
-                  motivo: prevReason,
-                  horaInicioPausa: prevStart || null,
-                  horaFimPausa: histItem.endStr || nowHMS(),
-                  duracaoPausa: histItem.durationStr || null
-                }
-              });
-              triggerAutoSupabaseSync('Fim pausa');
-            }
-            return res;
-          };
-          resumeJourneyPause._auditWrapped = true;
-        }
-
-        // 6. Refeição (Início e Fim)
-        if (typeof startMeal === 'function' && !startMeal._auditWrapped) {
-          const origStartMeal = startMeal;
-          startMeal = function (...args) {
-            const res = origStartMeal.apply(this, args);
-            registrarEventoColetaPro({
-              eventType: 'meal_start',
-              plate: state.plate,
-              odometer: state.odoStart,
-              details: {
-                statusRefeicao: state.meal.status,
-                horaInicioRefeicao: state.meal.startTime || nowHMS()
-              }
-            });
-            triggerAutoSupabaseSync('Início refeição');
-            return res;
-          };
-          startMeal._auditWrapped = true;
-        }
-
-        if (typeof endMeal === 'function' && !endMeal._auditWrapped) {
-          const origEndMeal = endMeal;
-          endMeal = function (...args) {
-            const res = origEndMeal.apply(this, args);
-            registrarEventoColetaPro({
-              eventType: 'meal_end',
-              plate: state.plate,
-              odometer: state.odoStart,
-              details: {
-                statusRefeicao: state.meal.status,
-                horaInicioRefeicao: state.meal.startTime || null,
-                horaFimRefeicao: state.meal.endTime || nowHMS(),
-                duracao: computeMealDuration()
-              }
-            });
-            triggerAutoSupabaseSync('Fim refeição');
-            return res;
-          };
-          endMeal._auditWrapped = true;
-        }
-
-        // 7. SOS / Defeito (Atualização de horário / Salvamento)
-        if (typeof applySosTime === 'function' && !applySosTime._auditWrapped) {
-          const origApplySosTime = applySosTime;
-          applySosTime = function (kind, ...rest) {
-            const res = origApplySosTime.call(this, kind, ...rest);
-            registrarEventoColetaPro({
-              eventType: kind === 'end' ? 'sos_resolved' : (kind === 'start' ? 'sos_attending' : 'sos_alert'),
-              plate: state.plate,
-              odometer: state.odoStart,
-              details: {
-                acao: kind,
-                statusSos: state.sos.status,
-                gridCell: state.sos.gridCell || null,
-                defeito: state.sos.defect || '',
-                horaSolicitacao: state.sos.timeReq || null,
-                horaInicioAtendimento: state.sos.timeStart || null,
-                horaFimAtendimento: state.sos.timeEnd || null
-              }
-            });
-            triggerAutoSupabaseSync('SOS');
-            return res;
-          };
-          applySosTime._auditWrapped = true;
-        }
-
-        if (typeof saveSosFromForm === 'function' && !saveSosFromForm._auditWrapped) {
-          const origSaveSos = saveSosFromForm;
-          saveSosFromForm = function (...args) {
-            const res = origSaveSos.apply(this, args);
-            registrarEventoColetaPro({
-              eventType: 'sos_saved',
-              plate: state.plate,
-              odometer: state.odoStart,
-              details: {
-                statusSos: state.sos.status,
-                gridCell: state.sos.gridCell || null,
-                defeito: state.sos.defect || '',
-                horaSolicitacao: state.sos.timeReq || null,
-                horaInicioAtendimento: state.sos.timeStart || null,
-                horaFimAtendimento: state.sos.timeEnd || null
-              }
-            });
-            triggerAutoSupabaseSync('Salvar SOS');
-            return res;
-          };
-          saveSosFromForm._auditWrapped = true;
-        }
-
-        // 8. Encerramento da Jornada (KM Inicial, KM Final, Distância, Protocolo)
-        if (typeof confirmCloseRoute === 'function' && !confirmCloseRoute._auditWrapped) {
-          const origConfirmClose = confirmCloseRoute;
-          confirmCloseRoute = function (...args) {
-            const wasClosed = state.routeClosed;
-            const res = origConfirmClose.apply(this, args);
-            if (!wasClosed && state.routeClosed) {
-              const distanceKm = (typeof state.odoEnd === 'number' && !isNaN(state.odoEnd))
-                ? (state.odoEnd - state.odoStart)
-                : null;
-              registrarEventoColetaPro({
-                eventType: 'journey_end',
-                plate: state.plate,
-                odometer: state.odoEnd,
-                details: {
-                  protocolo: state.closedProtocol || null,
-                  kmInicial: state.odoStart,
-                  kmFinal: state.odoEnd,
-                  distanciaPercorridaKm: distanceKm,
-                  totalApontamentos: state.records.length,
-                  totalPausas: state.occurrence.history.length,
-                  refeicaoStatus: state.meal.status,
-                  sosStatus: state.sos.status,
-                  horaEncerramento: nowHMS()
-                }
-              });
-              triggerAutoSupabaseSync('Fim da jornada');
-            }
-            return res;
-          };
-          confirmCloseRoute._auditWrapped = true;
-        }
-
-        // 9. Descarregar fila de eventos quando sincronizar ou voltar online
-        if (typeof syncOfflineQueue === 'function' && !syncOfflineQueue._auditWrapped) {
-          const origSyncQueue = syncOfflineQueue;
-          syncOfflineQueue = function (...args) {
-            const res = origSyncQueue.apply(this, args);
-            if (state.isOnline) {
-              flushAuditEventQueue().catch(() => {});
-            }
-            return res;
-          };
-          syncOfflineQueue._auditWrapped = true;
-        }
-
-        if (typeof toggleNetworkState === 'function' && !toggleNetworkState._auditWrapped) {
-          const origToggleNet = toggleNetworkState;
-          toggleNetworkState = function (...args) {
-            const res = origToggleNet.apply(this, args);
-            if (state.isOnline) {
-              flushAuditEventQueue().catch(() => {});
-            }
-            return res;
-          };
-          toggleNetworkState._auditWrapped = true;
-        }
-      }
-
-      document.addEventListener('DOMContentLoaded', () => {
-        state.eventQueue = loadPersistedEventQueue();
-        installAuditHooks();
-        if (state.isOnline) {
-          flushAuditEventQueue().catch(() => {});
-        }
-      });
-
       function bindAllEvents() {
         document.getElementById('btnHeaderJumpHub').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnToggleNetworkGlobal').addEventListener('click', toggleNetworkState);
@@ -5334,10 +4761,538 @@ create table if not exists coletapro_events (
         });
       }
 
+      // =========================================================================
+      // AUDITORIA COMPLETA DE EVENTOS DA JORNADA (`coletapro_events`)
+      // =========================================================================
+      const EVENT_QUEUE_STORAGE_KEY = 'coletapro_event_queue_v1';
+      state.eventQueue = loadPersistedEventQueue();
+
+      function getCurrentJourneyId() {
+        const d = state.drivers[state.selectedDriverId] || {};
+        return `JRN-${d.id || 'DRV-01'}-${state.plate || 'DEFAULT'}`;
+      }
+
+      function loadPersistedEventQueue() {
+        try {
+          const raw = localStorage.getItem(EVENT_QUEUE_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {}
+        return Array.isArray(state.eventQueue) ? state.eventQueue : [];
+      }
+
+      function persistEventQueue(queueArr) {
+        state.eventQueue = Array.isArray(queueArr) ? queueArr : [];
+        try {
+          localStorage.setItem(EVENT_QUEUE_STORAGE_KEY, JSON.stringify(state.eventQueue));
+        } catch (e) {}
+      }
+
+      function getEffectiveSupabaseCredentials() {
+        const urlInp = document.getElementById('sbProjectUrlInput');
+        const keyInp = document.getElementById('sbAnonKeyInput');
+        const rawUrl = (urlInp && urlInp.value ? urlInp.value : (state.supabase && state.supabase.url) || '')
+          .trim()
+          .replace(/\/+$/, '')
+          .replace(/\/rest\/v1$/i, '');
+        const rawKey = (keyInp && keyInp.value ? keyInp.value : (state.supabase && state.supabase.anonKey) || '')
+          .trim();
+        return { url: rawUrl, anonKey: rawKey };
+      }
+
+      function buildAuditEventPayload(opts = {}) {
+        const d = state.drivers[state.selectedDriverId] || {};
+        const sec = getActiveSectorObj() || {};
+        const pt = opts.point || (state.selectedPointKey ? findPointByKey(state.selectedPointKey) : null);
+
+        return {
+          id: opts.id || `EVT-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          journey_id: opts.journeyId || getCurrentJourneyId(),
+          driver_id: opts.driverId !== undefined ? opts.driverId : (d.id || null),
+          driver_name: opts.driverName !== undefined ? opts.driverName : (d.name || null),
+          sector_id: opts.sectorId !== undefined ? opts.sectorId : (sec.id || null),
+          sector_name: opts.sectorName !== undefined ? opts.sectorName : (sec.name || null),
+          plate: opts.plate !== undefined ? opts.plate : (state.plate || null),
+          event_type: opts.eventType || 'unknown_event',
+          point_id: opts.pointId !== undefined ? opts.pointId : (pt ? pt.id : null),
+          point_name: opts.pointName !== undefined ? opts.pointName : (pt ? pt.name : null),
+          is_spot: opts.isSpot !== undefined ? Boolean(opts.isSpot) : Boolean(pt && pt.isSpot),
+          odometer: opts.odometer !== undefined && opts.odometer !== null && opts.odometer !== ''
+            ? Number(opts.odometer)
+            : null,
+          recorded_at: opts.recordedAt || new Date().toISOString(),
+          details: opts.details || {}
+        };
+      }
+
+      async function postSingleAuditEvent(payload) {
+        const { url, anonKey } = getEffectiveSupabaseCredentials();
+        if (!url || !anonKey) {
+          return { ok: false, reason: 'not_configured' };
+        }
+        const endpoint = `${url}/rest/v1/coletapro_events`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': anonKey,
+            'Authorization': `Bearer ${anonKey}`,
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!resp.ok) {
+          const errTxt = await resp.text().catch(() => resp.statusText);
+          throw new Error(`[coletapro_events] HTTP ${resp.status}: ${errTxt}`);
+        }
+        return { ok: true };
+      }
+
+      async function registrarEventoColetaPro(opts = {}) {
+        const payload = buildAuditEventPayload(opts);
+        const queue = loadPersistedEventQueue();
+        const { url, anonKey } = getEffectiveSupabaseCredentials();
+
+        if (!url || !anonKey) {
+          queue.push(payload);
+          persistEventQueue(queue);
+          return { ok: false, queued: true, reason: 'not_configured', payload };
+        }
+
+        if (!state.isOnline || navigator.onLine === false) {
+          queue.push(payload);
+          persistEventQueue(queue);
+          return { ok: false, queued: true, reason: 'offline', payload };
+        }
+
+        try {
+          await postSingleAuditEvent(payload);
+          return { ok: true, queued: false, payload };
+        } catch (err) {
+          console.error('Erro ao gravar em coletapro_events:', err);
+          queue.push(payload);
+          persistEventQueue(queue);
+          return { ok: false, queued: true, error: err.message, payload };
+        }
+      }
+
+      async function flushAuditEventQueue() {
+        const queue = loadPersistedEventQueue();
+        if (!queue.length) return { flushed: 0, remaining: 0 };
+        const { url, anonKey } = getEffectiveSupabaseCredentials();
+        if (!url || !anonKey || !state.isOnline || navigator.onLine === false) {
+          return { flushed: 0, remaining: queue.length };
+        }
+
+        const remaining = [];
+        let flushed = 0;
+
+        for (const item of queue) {
+          try {
+            await postSingleAuditEvent(item);
+            flushed += 1;
+          } catch (err) {
+            remaining.push(item);
+          }
+        }
+
+        persistEventQueue(remaining);
+        return { flushed, remaining: remaining.length };
+      }
+
+      function wrapAuditFn(fnName, handler) {
+        try {
+          const scope = typeof window !== 'undefined' ? window : globalThis;
+          const orig = scope[fnName];
+          if (typeof orig === 'function' && !orig._auditWrapped) {
+            const wrapped = function (...args) {
+              return handler.call(this, orig, args);
+            };
+            wrapped._auditWrapped = true;
+            scope[fnName] = wrapped;
+          }
+        } catch (err) {
+          console.error(`Falha ao envolver ${fnName} para auditoria:`, err);
+        }
+      }
+
+      function installAuditHooks() {
+        // 1. Login / Reconhecimento Facial
+        wrapAuditFn('runFaceScan', function (orig, args) {
+          const d = state.drivers[state.selectedDriverId] || {};
+          registrarEventoColetaPro({
+            eventType: 'face_login_attempt',
+            driverId: d.id,
+            driverName: d.name,
+            odometer: state.odoStart,
+            details: {
+              matricula: d.reg || null,
+              confiancaEsperada: d.conf || null,
+              horaLocal: nowHMS()
+            }
+          });
+          const res = orig.apply(this, args);
+          setTimeout(() => {
+            if (state.facialVerified) {
+              const drv = state.drivers[state.selectedDriverId] || {};
+              registrarEventoColetaPro({
+                eventType: 'face_login_validated',
+                driverId: drv.id,
+                driverName: drv.name,
+                odometer: state.odoStart,
+                details: {
+                  matricula: drv.reg || null,
+                  confianca: state.facialConfidence || drv.conf || null,
+                  provaDeVida: true,
+                  horaLocal: nowHMS()
+                }
+              });
+              triggerAutoSupabaseSync('Login facial');
+            }
+          }, 720);
+          return res;
+        });
+
+        // 2. Início da Jornada (Setor, Placa, KM Inicial)
+        wrapAuditFn('startJourneyFromLink', function (orig, args) {
+          const res = orig.apply(this, args);
+          if (state.journeyStarted) {
+            const sec = getActiveSectorObj() || {};
+            const sched = getActiveScheduleObj(sec);
+            registrarEventoColetaPro({
+              eventType: 'journey_start',
+              sectorId: sec.id,
+              sectorName: sec.name,
+              plate: state.plate,
+              odometer: state.odoStart,
+              details: {
+                kmInicial: state.odoStart,
+                placa: state.plate,
+                modoSetor: sec.mode || null,
+                programacao: sched ? sched.title : null,
+                horaLocal: nowHMS()
+              }
+            });
+            triggerAutoSupabaseSync('Início de jornada');
+          }
+          return res;
+        });
+
+        // 3. Início e Fim de Deslocamento até o Ponto
+        wrapAuditFn('beginDisplacement', function (orig, args) {
+          const pt = findPointByKey(state.selectedPointKey);
+          const res = orig.apply(this, args);
+          if (pt && state.displacement.running) {
+            registrarEventoColetaPro({
+              eventType: 'displacement_start',
+              point: pt,
+              pointId: pt.id,
+              pointName: pt.name,
+              isSpot: pt.isSpot,
+              plate: state.plate,
+              odometer: state.odoStart,
+              details: {
+                endereco: pt.address || null,
+                janela: pt.window || null,
+                horaSaida: state.displacement.startedAtStr
+              }
+            });
+            triggerAutoSupabaseSync('Início deslocamento');
+          }
+          return res;
+        });
+
+        wrapAuditFn('finishDisplacement', function (orig, args) {
+          const pt = findPointByKey(state.selectedPointKey);
+          const wasRunning = state.displacement.running;
+          const startedStr = state.displacement.startedAtStr;
+          const res = orig.apply(this, args);
+          if (wasRunning && pt) {
+            const disp = pt.rawPoint && pt.rawPoint.displacement ? pt.rawPoint.displacement : state.displacement;
+            registrarEventoColetaPro({
+              eventType: 'displacement_end',
+              point: pt,
+              pointId: pt.id,
+              pointName: pt.name,
+              isSpot: pt.isSpot,
+              plate: state.plate,
+              odometer: state.odoStart,
+              details: {
+                endereco: pt.address || null,
+                horaSaida: startedStr || disp.startedAtStr || null,
+                horaChegada: disp.endedAtStr || nowHMS(),
+                duracaoMs: disp.durationMs || 0,
+                duracaoFormatada: disp.durationStr || '00:00:00'
+              }
+            });
+            triggerAutoSupabaseSync('Fim deslocamento');
+          }
+          return res;
+        });
+
+        // 4. Início e Fim da Coleta no Ponto
+        wrapAuditFn('openCollectionForm', function (orig, args) {
+          const pt = findPointByKey(state.selectedPointKey);
+          const hadRunningDisp = state.displacement.running && pt && state.displacement.pointKey === pt.key;
+          const prevDispStart = state.displacement.startedAtStr;
+          const res = orig.apply(this, args);
+
+          if (!state.occurrence.paused && pt) {
+            if (hadRunningDisp && pt.rawPoint && pt.rawPoint.displacement) {
+              const disp = pt.rawPoint.displacement;
+              registrarEventoColetaPro({
+                eventType: 'displacement_end',
+                point: pt,
+                pointId: pt.id,
+                pointName: pt.name,
+                isSpot: pt.isSpot,
+                plate: state.plate,
+                odometer: state.odoStart,
+                details: {
+                  endereco: pt.address || null,
+                  horaSaida: prevDispStart || disp.startedAtStr || null,
+                  horaChegada: disp.endedAtStr || nowHMS(),
+                  duracaoMs: disp.durationMs || 0,
+                  duracaoFormatada: disp.durationStr || '00:00:00',
+                  encerradoAoIniciarColeta: true
+                }
+              });
+            }
+
+            registrarEventoColetaPro({
+              eventType: 'collection_start',
+              point: pt,
+              pointId: pt.id,
+              pointName: pt.name,
+              isSpot: pt.isSpot,
+              plate: state.plate,
+              odometer: state.odoStart,
+              details: {
+                residuosPermitidos: pt.allowedWastes || [],
+                deslocamentoAnterior: (pt.rawPoint && pt.rawPoint.displacement && pt.rawPoint.displacement.durationStr) || null,
+                horaInicioColeta: nowHMS()
+              }
+            });
+            triggerAutoSupabaseSync('Início coleta');
+          }
+          return res;
+        });
+
+        wrapAuditFn('saveCollectionRecord', function (orig, args) {
+          const prevTopId = state.records[0] ? state.records[0].id : null;
+          const pt = findPointByKey(state.selectedPointKey);
+          const res = orig.apply(this, args);
+          const newTop = state.records[0];
+          if (newTop && newTop.id !== prevTopId) {
+            const disp = pt && pt.rawPoint && pt.rawPoint.displacement ? pt.rawPoint.displacement : null;
+            registrarEventoColetaPro({
+              eventType: newTop.status === 'Coletado' ? 'collection_end' : 'collection_exception',
+              point: pt,
+              pointId: pt ? pt.id : null,
+              pointName: newTop.pointName,
+              isSpot: Boolean(newTop.isSpot),
+              plate: state.plate,
+              odometer: state.odoStart,
+              details: {
+                registroId: newTop.id,
+                status: newTop.status,
+                residuo: newTop.waste || null,
+                quantidade: newTop.quantity || null,
+                unidade: newTop.unit || null,
+                motivoExcecao: newTop.reason || null,
+                divergente: Boolean(newTop.flagged),
+                deslocamentoDuracao: newTop.displacementStr || null,
+                deslocamentoInicio: disp ? disp.startedAtStr : null,
+                deslocamentoFim: disp ? disp.endedAtStr : null,
+                fotoAntes: newTop.photoBefore || null,
+                fotoDepois: newTop.photoAfter || null,
+                observacao: newTop.note || '',
+                horaFimColeta: nowHMS()
+              }
+            });
+            triggerAutoSupabaseSync('Fim coleta');
+          }
+          return res;
+        });
+
+        // 5. Ocorrências / Pausas (Início e Fim)
+        wrapAuditFn('startJourneyPause', function (orig, args) {
+          const wasPaused = state.occurrence.paused;
+          const res = orig.apply(this, args);
+          if (!wasPaused && state.occurrence.paused) {
+            const latestHist = state.occurrence.history[0] || {};
+            registrarEventoColetaPro({
+              eventType: 'pause_start',
+              plate: state.plate,
+              odometer: state.odoStart,
+              details: {
+                pausaId: latestHist.id || null,
+                motivo: state.occurrence.activeReason,
+                observacao: state.occurrence.activeNote || '',
+                horaInicioPausa: state.occurrence.pausedAtStr || nowHMS()
+              }
+            });
+            triggerAutoSupabaseSync('Início pausa');
+          }
+          return res;
+        });
+
+        wrapAuditFn('resumeJourneyPause', function (orig, args) {
+          const wasPaused = state.occurrence.paused;
+          const prevReason = state.occurrence.activeReason;
+          const prevStart = state.occurrence.pausedAtStr;
+          const res = orig.apply(this, args);
+          if (wasPaused && !state.occurrence.paused) {
+            const histItem = state.occurrence.history.find((h) => h.startStr === prevStart) || state.occurrence.history[0] || {};
+            registrarEventoColetaPro({
+              eventType: 'pause_end',
+              plate: state.plate,
+              odometer: state.odoStart,
+              details: {
+                pausaId: histItem.id || null,
+                motivo: prevReason,
+                horaInicioPausa: prevStart || null,
+                horaFimPausa: histItem.endStr || nowHMS(),
+                duracaoPausa: histItem.durationStr || null
+              }
+            });
+            triggerAutoSupabaseSync('Fim pausa');
+          }
+          return res;
+        });
+
+        // 6. Refeição (Início e Fim)
+        wrapAuditFn('startMeal', function (orig, args) {
+          const res = orig.apply(this, args);
+          registrarEventoColetaPro({
+            eventType: 'meal_start',
+            plate: state.plate,
+            odometer: state.odoStart,
+            details: {
+              statusRefeicao: state.meal.status,
+              horaInicioRefeicao: state.meal.startTime || nowHMS()
+            }
+          });
+          triggerAutoSupabaseSync('Início refeição');
+          return res;
+        });
+
+        wrapAuditFn('endMeal', function (orig, args) {
+          const res = orig.apply(this, args);
+          registrarEventoColetaPro({
+            eventType: 'meal_end',
+            plate: state.plate,
+            odometer: state.odoStart,
+            details: {
+              statusRefeicao: state.meal.status,
+              horaInicioRefeicao: state.meal.startTime || null,
+              horaFimRefeicao: state.meal.endTime || nowHMS(),
+              duracao: computeMealDuration()
+            }
+          });
+          triggerAutoSupabaseSync('Fim refeição');
+          return res;
+        });
+
+        // 7. SOS / Defeito
+        wrapAuditFn('applySosTime', function (orig, args) {
+          const kind = args[0];
+          const res = orig.apply(this, args);
+          registrarEventoColetaPro({
+            eventType: kind === 'end' ? 'sos_resolved' : (kind === 'start' ? 'sos_attending' : 'sos_alert'),
+            plate: state.plate,
+            odometer: state.odoStart,
+            details: {
+              acao: kind,
+              statusSos: state.sos.status,
+              gridCell: state.sos.gridCell || null,
+              defeito: state.sos.defect || '',
+              horaSolicitacao: state.sos.timeReq || null,
+              horaInicioAtendimento: state.sos.timeStart || null,
+              horaFimAtendimento: state.sos.timeEnd || null
+            }
+          });
+          triggerAutoSupabaseSync('SOS');
+          return res;
+        });
+
+        wrapAuditFn('saveSosFromForm', function (orig, args) {
+          const res = orig.apply(this, args);
+          registrarEventoColetaPro({
+            eventType: 'sos_saved',
+            plate: state.plate,
+            odometer: state.odoStart,
+            details: {
+              statusSos: state.sos.status,
+              gridCell: state.sos.gridCell || null,
+              defeito: state.sos.defect || '',
+              horaSolicitacao: state.sos.timeReq || null,
+              horaInicioAtendimento: state.sos.timeStart || null,
+              horaFimAtendimento: state.sos.timeEnd || null
+            }
+          });
+          triggerAutoSupabaseSync('Salvar SOS');
+          return res;
+        });
+
+        // 8. Encerramento da Jornada
+        wrapAuditFn('confirmCloseRoute', function (orig, args) {
+          const wasClosed = state.routeClosed;
+          const res = orig.apply(this, args);
+          if (!wasClosed && state.routeClosed) {
+            const distanceKm = (typeof state.odoEnd === 'number' && !isNaN(state.odoEnd))
+              ? (state.odoEnd - state.odoStart)
+              : null;
+            registrarEventoColetaPro({
+              eventType: 'journey_end',
+              plate: state.plate,
+              odometer: state.odoEnd,
+              details: {
+                protocolo: state.closedProtocol || null,
+                kmInicial: state.odoStart,
+                kmFinal: state.odoEnd,
+                distanciaPercorridaKm: distanceKm,
+                totalApontamentos: state.records.length,
+                totalPausas: state.occurrence.history.length,
+                refeicaoStatus: state.meal.status,
+                sosStatus: state.sos.status,
+                horaEncerramento: nowHMS()
+              }
+            });
+            triggerAutoSupabaseSync('Fim da jornada');
+          }
+          return res;
+        });
+
+        // 9. Descarregar fila de eventos quando sincronizar ou voltar online
+        wrapAuditFn('syncOfflineQueue', function (orig, args) {
+          const res = orig.apply(this, args);
+          if (state.isOnline) {
+            flushAuditEventQueue().catch(() => {});
+          }
+          return res;
+        });
+
+        wrapAuditFn('toggleNetworkState', function (orig, args) {
+          const res = orig.apply(this, args);
+          if (state.isOnline) {
+            flushAuditEventQueue().catch(() => {});
+          }
+          return res;
+        });
+      }
+
+
       document.addEventListener('DOMContentLoaded', () => {
         const firstPt = getCurrentRoutePoints()[0];
         if (firstPt) state.selectedPointKey = firstPt.key;
         bindAllEvents();
+        installAuditHooks();
+        if (state.isOnline) {
+          flushAuditEventQueue().catch(() => {});
+        }
         initDarkMode();
         renderAll();
         setInterval(updateLiveClocksAndTimers, 1000);
