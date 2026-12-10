@@ -166,6 +166,51 @@
       color: #fecdd3 !important;
     }
 
+    
+    /* Grade de programação semanal e ocorrências (inspirada na gestão de roteiro) */
+    .sched-day-tab {
+      background: linear-gradient(180deg, #5b9bd5 0%, #3f7ec0 100%);
+      color: #ffffff;
+      border-right: 1px solid rgba(255, 255, 255, 0.35);
+      transition: background 0.15s ease;
+    }
+    .sched-day-tab:hover {
+      background: linear-gradient(180deg, #4b8bc7 0%, #326ca8 100%);
+    }
+    .sched-day-tab.is-active {
+      background: linear-gradient(180deg, #326ca8 0%, #245282 100%);
+      box-shadow: inset 0 -3px 0 #93c5fd;
+    }
+    .sched-week-tab {
+      background: linear-gradient(180deg, #68a4dc 0%, #4b87c4 100%);
+      color: #ffffff;
+      border-right: 1px solid rgba(255, 255, 255, 0.3);
+      transition: background 0.15s ease;
+    }
+    .sched-week-tab:hover {
+      background: linear-gradient(180deg, #5593cf 0%, #3b74b0 100%);
+    }
+    .sched-week-tab.is-active {
+      background: #1e4b7a;
+      box-shadow: inset 0 -2px 0 #bfdbfe;
+    }
+    .sched-toolbar-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      box-shadow: 0 1px 1px rgba(15, 23, 42, 0.05);
+      transition: all 0.12s ease;
+    }
+    .sched-toolbar-btn:hover {
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      border-color: #94a3b8;
+    }
+    body.dark-mode .sched-toolbar-btn {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f1f5f9 !important;
+    }
+
     /* Moldura do smartphone e scrollbars internos */
     .phone-bezel {
       box-shadow:
@@ -1209,111 +1254,184 @@
             </div>
           </div>
 
-          <!-- ABA 3: SETORES & RESÍDUOS -->
-          <div id="web-panel-sectors" class="web-panel hidden space-y-4">
-            <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3 text-xs text-indigo-950">
-              Configure setores em modo <strong>PROGRAMACAO</strong> (programações diárias/recorrentes, ex.: <em>Toda Segunda-feira Padrão</em> vs <em>Segunda-feira Variável</em>) ou <strong>AUTONOMIA</strong> (pontos habilitados para múltiplos apontamentos no mesmo dia) e defina os <strong>resíduos permitidos</strong> por ponto.
+                    <!-- ABA 3: SETORES & RESÍDUOS -->
+          <div id="web-panel-sectors" class="web-panel hidden space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-xs text-sky-950">
+              <div>
+                Gerencie a grade por <strong>Dia da Semana</strong> e <strong>Ocorrência (1º ao 5º)</strong>, edite <strong>Cliente / Oficial / Resíduos / Ativo</strong> ou use setores em modo <strong>AUTONOMIA</strong>.
+              </div>
+              <span id="badgeSectorModeConfig" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-700 text-white">
+                Modo: —
+              </span>
             </div>
 
-            <!-- Criar novo setor -->
-            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
-              <div class="text-xs font-extrabold text-slate-900">+ Novo Setor</div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div>
-                  <label for="newSectorNameInput" class="block text-[11px] font-bold text-slate-700 mb-1">Nome do Setor *</label>
-                  <input id="newSectorNameInput" type="text" placeholder="Ex: Setor Sul - Coleta Seletiva" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900" />
+            <!-- Seletor de Setor + Criar Novo Setor compacto -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="lg:col-span-5">
+                <label for="selectSectorConfig" class="block text-[11px] font-bold text-slate-700 mb-1">Setor em Configuração</label>
+                <select id="selectSectorConfig" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-slate-900"></select>
+              </div>
+              <div class="lg:col-span-4">
+                <label for="newSectorNameInput" class="block text-[11px] font-bold text-slate-700 mb-1">Novo Setor</label>
+                <input id="newSectorNameInput" type="text" placeholder="Ex: Setor Sul - Coleta" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900" />
+              </div>
+              <div class="lg:col-span-3 flex items-end gap-1.5">
+                <select id="newSectorModeSelect" class="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-bold text-slate-900">
+                  <option value="PROGRAMACAO">Semana</option>
+                  <option value="AUTONOMIA">Autonomia</option>
+                </select>
+                <button id="btnAddNewSector" type="button" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold cursor-pointer shrink-0">
+                  + Criar
+                </button>
+              </div>
+            </div>
+
+            <!-- Controles específicos de PROGRAMACAO (Abas Dias da Semana + 1º..5º + Toolbar + Tabela) -->
+            <div id="configProgControls" class="hidden rounded-xl border border-slate-300 bg-white overflow-hidden shadow-2xs">
+              <!-- Faixa 1: Dias da Semana -->
+              <div id="weekdayTabsBar" class="flex flex-wrap items-center bg-[#4a89c7] border-b border-white/25 text-xs font-bold select-none">
+                <button type="button" data-weekday="Segunda-feira" class="sched-day-tab is-active px-3 py-2 cursor-pointer">Segunda-feira</button>
+                <button type="button" data-weekday="Terça-feira" class="sched-day-tab px-3 py-2 cursor-pointer">Terça-feira</button>
+                <button type="button" data-weekday="Quarta-feira" class="sched-day-tab px-3 py-2 cursor-pointer">Quarta-feira</button>
+                <button type="button" data-weekday="Quinta-feira" class="sched-day-tab px-3 py-2 cursor-pointer">Quinta-feira</button>
+                <button type="button" data-weekday="Sexta-feira" class="sched-day-tab px-3 py-2 cursor-pointer">Sexta-feira</button>
+                <button type="button" data-weekday="Sábado" class="sched-day-tab px-3 py-2 cursor-pointer">Sábado</button>
+                <button type="button" data-weekday="Domingo" class="sched-day-tab px-3 py-2 cursor-pointer">Domingo</button>
+              </div>
+
+              <!-- Faixa 2: 1º a 5º ocorrência do dia no mês -->
+              <div id="weekOrdinalTabsBar" class="flex flex-wrap items-center bg-[#5b98d2] border-b border-slate-300 text-[11px] font-bold select-none">
+                <button type="button" data-week-ord="1" class="sched-week-tab is-active px-3 py-1.5 cursor-pointer">1º Segunda-feira</button>
+                <button type="button" data-week-ord="2" class="sched-week-tab px-3 py-1.5 cursor-pointer">2º Segunda-feira</button>
+                <button type="button" data-week-ord="3" class="sched-week-tab px-3 py-1.5 cursor-pointer">3º Segunda-feira</button>
+                <button type="button" data-week-ord="4" class="sched-week-tab px-3 py-1.5 cursor-pointer">4º Segunda-feira</button>
+                <button type="button" data-week-ord="5" class="sched-week-tab px-3 py-1.5 cursor-pointer">5º Segunda-feira</button>
+              </div>
+
+              <!-- Faixa 3: Barra de ações da grade -->
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 border-b border-slate-300 px-2.5 py-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button id="btnToggleNewPointForm" type="button" class="sched-toolbar-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold cursor-pointer">
+                    <span>📋</span>
+                    <span>Cadastrar Ponto</span>
+                  </button>
+                  <button id="btnSaveScheduleOrder" type="button" class="sched-toolbar-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold cursor-pointer">
+                    <span>💾</span>
+                    <span>Salvar Ordem</span>
+                  </button>
+                  <button id="btnClearSchedulePoints" type="button" class="sched-toolbar-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold text-rose-700 cursor-pointer">
+                    <span>⊘</span>
+                    <span>Excluir Programações</span>
+                  </button>
+                  <button id="btnPreviewRouteInApp" type="button" class="sched-toolbar-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-bold text-sky-900 cursor-pointer">
+                    <span>🗺️</span>
+                    <span>Visualizar rota</span>
+                  </button>
                 </div>
-                <div>
-                  <label for="newSectorModeSelect" class="block text-[11px] font-bold text-slate-700 mb-1">Modo do Setor</label>
-                  <select id="newSectorModeSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900">
-                    <option value="PROGRAMACAO">PROGRAMACAO (Diária / Recorrente)</option>
-                    <option value="AUTONOMIA">AUTONOMIA (Múltiplos registros/dia)</option>
-                  </select>
-                </div>
-                <div class="flex items-end">
-                  <button id="btnAddNewSector" type="button" class="w-full py-1.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
-                    + Criar Setor
+
+                <div class="flex items-center gap-1.5 text-[11px]">
+                  <span id="activeSlotSummaryLabel" class="font-bold text-slate-700">1º Segunda-feira</span>
+                  <button id="btnDuplicateScheduleConfig" type="button" class="px-2 py-1 rounded bg-white hover:bg-slate-50 border border-slate-300 text-[11px] font-bold text-slate-700 cursor-pointer">
+                    Copiar p/ Próxima
                   </button>
                 </div>
               </div>
-            </div>
 
-            <!-- Editor do setor escolhido -->
-            <div class="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-3.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex-1 min-w-[200px]">
-                  <label for="selectSectorConfig" class="block text-[11px] font-bold text-slate-700 mb-1">Setor em Configuração</label>
-                  <select id="selectSectorConfig" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-900"></select>
+              <!-- Formulário expansível de Cadastrar Ponto -->
+              <div id="newPointFormDrawer" class="hidden border-b border-slate-300 bg-sky-50/50 p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span id="pointDrawerTitle" class="text-xs font-extrabold text-slate-900">Cadastrar Novo Ponto na Programação</span>
+                  <button id="btnClosePointDrawer" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">✕ Fechar</button>
                 </div>
-                <span id="badgeSectorModeConfig" class="px-3 py-1.5 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-900">
-                  Modo: —
-                </span>
-              </div>
 
-              <!-- Controles específicos de PROGRAMACAO -->
-              <div id="configProgControls" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-xs font-extrabold text-indigo-950">Programações do Setor (Diária / Recorrente)</span>
-                  <div class="flex items-center gap-1.5">
-                    <select id="selectScheduleConfig" class="rounded-xl border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-bold text-indigo-950"></select>
-                    <button id="btnDuplicateScheduleConfig" type="button" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-[11px] font-bold cursor-pointer">
-                      + Duplicar Programação
-                    </button>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <div>
+                    <label for="newPointClientCodeInput" class="block text-[10px] font-bold text-slate-700 mb-0.5">Cliente</label>
+                    <input id="newPointClientCodeInput" type="text" placeholder="Ex: 5009877" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900" />
+                  </div>
+                  <div>
+                    <label for="newPointOfficialCodeInput" class="block text-[10px] font-bold text-slate-700 mb-0.5">Oficial</label>
+                    <input id="newPointOfficialCodeInput" type="text" placeholder="Ex: 5009877" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="newPointNameInput" class="block text-[10px] font-bold text-slate-700 mb-0.5">Ponto de Coleta *</label>
+                    <input id="newPointNameInput" type="text" placeholder="Ex: ARTERIS S.A." class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900" />
                   </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <input id="inputScheduleTitleConfig" type="text" placeholder="Ex: Segunda-feira Variável" class="rounded-xl border border-indigo-300 bg-white px-2.5 py-1.5 text-xs text-slate-900" />
-                  <select id="selectScheduleRecurrenceConfig" class="rounded-xl border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900">
-                    <option value="Toda Segunda-feira">Toda Segunda-feira</option>
-                    <option value="Segunda-feira Especial">Segunda-feira Especial</option>
-                    <option value="Terça e Quinta">Terça e Quinta</option>
-                    <option value="Quarta e Sexta">Quarta e Sexta</option>
-                    <option value="Diária">Diária</option>
-                  </select>
-                  <button id="btnSaveScheduleConfig" type="button" class="py-1.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
-                    Salvar Programação
-                  </button>
-                </div>
-              </div>
-
-              <!-- Aviso específico de AUTONOMIA -->
-              <div id="configAutoControls" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs text-emerald-950">
-                <strong>Modo AUTONOMIA:</strong> Os pontos cadastrados abaixo ficam disponíveis no app para o motorista registrar quantas coletas forem necessárias no mesmo dia.
-              </div>
-
-              <!-- Cadastrar novo ponto -->
-              <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
-                <div class="text-xs font-bold text-slate-800">+ Adicionar Ponto de Coleta</div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <input id="newPointNameInput" type="text" placeholder="Nome do ponto *" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900" />
-                  <input id="newPointAddressInput" type="text" placeholder="Endereço / referência *" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900" />
-                  <input id="newPointWindowInput" type="text" placeholder="Janela / obs (ex: 08h-17h)" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900" />
+                  <div class="sm:col-span-2">
+                    <label for="newPointAddressInput" class="block text-[10px] font-bold text-slate-700 mb-0.5">Endereço *</label>
+                    <input id="newPointAddressInput" type="text" placeholder="Ex: Rua David Capistrano da Costa Filho, 50 - RIBEIRÃO PRETO - SP" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900" />
+                  </div>
+                  <div>
+                    <label for="newPointWindowInput" class="block text-[10px] font-bold text-slate-700 mb-0.5">Janela / Observação</label>
+                    <input id="newPointWindowInput" type="text" placeholder="Ex: 08:00 - 10:00" class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900" />
+                  </div>
                 </div>
 
                 <div>
                   <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-                    <span class="text-[11px] font-bold text-slate-700">Resíduos Permitidos Neste Ponto:</span>
-                    <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-700 cursor-pointer">
+                    <span class="text-[10px] font-bold text-slate-700">Resíduos Permitidos:</span>
+                    <label class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 cursor-pointer">
                       <input id="newPointBlockRestricted" type="checkbox" checked class="rounded text-rose-600" />
-                      <span>Bloquear resíduos não permitidos no app</span>
+                      <span>Bloquear resíduos fora da lista no app</span>
                     </label>
                   </div>
                   <div id="newPointWasteCheckboxes" class="flex flex-wrap gap-1.5"></div>
                 </div>
 
-                <div class="flex justify-end">
-                  <button id="btnAddPointToSector" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
-                    + Adicionar Ponto
+                <div class="flex items-center justify-end gap-2">
+                  <button id="btnAddPointToSector" type="button" class="px-3.5 py-1.5 rounded bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold cursor-pointer">
+                    Salvar Ponto na Grade
                   </button>
                 </div>
               </div>
 
-              <!-- Lista de pontos do setor/programação com alternância de resíduos -->
-              <div class="space-y-2">
-                <div class="text-xs font-bold text-slate-800">Pontos Configurados (Clique nos resíduos para permitir/remover)</div>
-                <div id="configPointsListBox" class="space-y-2"></div>
+              <!-- Tabela de pontos no estilo planilha -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[740px]">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-300 text-[11px] font-bold text-slate-700">
+                      <th class="py-1.5 px-2 w-16 border-r border-slate-200 text-center">Ações</th>
+                      <th class="py-1.5 px-2 border-r border-slate-200">Cliente</th>
+                      <th class="py-1.5 px-2 border-r border-slate-200">Oficial</th>
+                      <th class="py-1.5 px-2 border-r border-slate-200">Ponto de Coleta</th>
+                      <th class="py-1.5 px-2 border-r border-slate-200">Endereço</th>
+                      <th class="py-1.5 px-2 border-r border-slate-200">Resíduo</th>
+                      <th class="py-1.5 px-2 border-r border-slate-200 text-center whitespace-nowrap">Ativo(Rota)</th>
+                      <th class="py-1.5 px-2 text-center whitespace-nowrap">Ativo(Gerador)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="scheduleGridTableBody" class="divide-y divide-slate-200 text-[11px]"></tbody>
+                </table>
               </div>
+
+              <!-- Barra inferior de paginação estilo planilha -->
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border-t border-slate-300 px-3 py-1.5 text-[11px] text-slate-700">
+                <div class="flex items-center gap-1.5">
+                  <button id="btnGridFirstPage" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-200 font-bold cursor-pointer" title="Primeira página">«</button>
+                  <button id="btnGridPrevPage" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-200 font-bold cursor-pointer" title="Página anterior">‹</button>
+                  <span>Página</span>
+                  <input id="inputGridPageNum" type="number" min="1" value="1" class="w-10 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-center text-[11px] font-bold" />
+                  <span id="gridTotalPagesLabel">de 1</span>
+                  <button id="btnGridNextPage" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-200 font-bold cursor-pointer" title="Próxima página">›</button>
+                  <button id="btnGridLastPage" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-200 font-bold cursor-pointer" title="Última página">»</button>
+                  <button id="btnGridRefresh" type="button" class="ml-1 px-1.5 py-0.5 rounded hover:bg-slate-200 font-bold cursor-pointer" title="Atualizar grade">↻</button>
+                </div>
+                <div id="gridRecordsRangeLabel" class="font-semibold text-slate-600">0 registro(s)</div>
+              </div>
+            </div>
+
+            <!-- Controles específicos de AUTONOMIA -->
+            <div id="configAutoControls" class="hidden rounded-xl border border-slate-300 bg-white p-3 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-950">
+                <div><strong>Modo AUTONOMIA:</strong> Pontos disponíveis no app para múltiplos apontamentos no mesmo dia.</div>
+                <button id="btnToggleAutoPointForm" type="button" class="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">
+                  + Cadastrar Ponto
+                </button>
+              </div>
+              <div id="autoPointsListBox" class="space-y-2"></div>
             </div>
           </div>
         </div>
@@ -1347,64 +1465,112 @@
         { code: 'G6', label: 'Via/Acesso' }
       ];
 
+      const WEEKDAYS_LIST = [
+        'Segunda-feira',
+        'Terça-feira',
+        'Quarta-feira',
+        'Quinta-feira',
+        'Sexta-feira',
+        'Sábado',
+        'Domingo'
+      ];
+
+      function makePointObj(opts) {
+        return {
+          id: opts.id || `PT-${Date.now().toString().slice(-4)}`,
+          clientCode: opts.clientCode || '5009877',
+          officialCode: opts.officialCode || opts.clientCode || '5009877',
+          name: opts.name,
+          address: opts.address,
+          window: opts.window || '08:00 - 17:00',
+          allowedWastes: Array.isArray(opts.allowedWastes) && opts.allowedWastes.length > 0 ? opts.allowedWastes : ['Orgânico', 'Reciclável Seco'],
+          blockRestricted: opts.blockRestricted !== undefined ? Boolean(opts.blockRestricted) : true,
+          activeRoute: opts.activeRoute !== undefined ? Boolean(opts.activeRoute) : true,
+          activeGenerator: opts.activeGenerator !== undefined ? Boolean(opts.activeGenerator) : true,
+          executionsCount: 0,
+          lastStatus: 'Pendente',
+          displacement: null,
+          lastRecord: null
+        };
+      }
+
+      function buildScheduleMatrixForSector(prefix, includeSampleSeg1 = true) {
+        const list = [];
+        WEEKDAYS_LIST.forEach((day) => {
+          for (let ord = 1; ord <= 5; ord++) {
+            const id = `SCH-${prefix}-${day.slice(0, 3).toUpperCase()}-W${ord}`;
+            const points = [];
+            if (includeSampleSeg1 && day === 'Segunda-feira' && ord === 1) {
+              points.push(
+                makePointObj({
+                  id: `${prefix}-PT-1`,
+                  clientCode: '5009877',
+                  officialCode: '5009877',
+                  name: 'ARTERIS S.A.',
+                  address: 'Rua David Capistrano da Costa Filho, 50 - JD OURO BRANCO',
+                  window: '08:00 - 09:30',
+                  allowedWastes: ['Resíduo Industrial', 'Sucata Metálica'],
+                  activeRoute: true,
+                  activeGenerator: true
+                }),
+                makePointObj({
+                  id: `${prefix}-PT-2`,
+                  clientCode: '50002977',
+                  officialCode: '50002977',
+                  name: 'SUPERMERCADO BIG COMPRA LTDA',
+                  address: 'R HERON DOMINGUES, 812 - PQ SAO SEBASTIAO',
+                  window: '09:30 - 11:00',
+                  allowedWastes: ['Orgânico', 'Reciclável Seco'],
+                  activeRoute: true,
+                  activeGenerator: true
+                }),
+                makePointObj({
+                  id: `${prefix}-PT-3`,
+                  clientCode: '50003283',
+                  officialCode: '50003283',
+                  name: 'IRPAO FABRICACAO E COM DE MASSAS AL',
+                  address: 'RUA ANTONIO MOISES SAAD, 770 - PQ INDUSTRIAL LAGOINHA',
+                  window: '11:00 - 12:30',
+                  allowedWastes: ['Orgânico', 'Vidro'],
+                  activeRoute: true,
+                  activeGenerator: false
+                })
+              );
+            } else if (includeSampleSeg1 && day === 'Segunda-feira' && ord === 2) {
+              points.push(
+                makePointObj({
+                  id: `${prefix}-PT-201`,
+                  clientCode: '50012078',
+                  officialCode: '50008756',
+                  name: 'AMOREIRA EMPREENDIMENTOS IMOBILIARIOS LTDA',
+                  address: 'RUA AUGUSTO SOARES DOS SANTOS, 206',
+                  window: '08:30 - 10:30',
+                  allowedWastes: ['Reciclável Seco', 'Orgânico'],
+                  activeRoute: true,
+                  activeGenerator: true
+                })
+              );
+            }
+            list.push({
+              id,
+              weekday: day,
+              weekOrdinal: ord,
+              title: `${ord}º ${day}`,
+              recurrence: `${ord}º ${day} do mês`,
+              points
+            });
+          }
+        });
+        return list;
+      }
+
       function buildInitialSectors() {
         return [
           {
             id: 'SEC-PROG-1',
-            name: 'Setor Norte • Programação Semanal',
+            name: 'Setor Norte • Grade Semanal',
             mode: 'PROGRAMACAO',
-            schedules: [
-              {
-                id: 'SCH-SEG-PAD',
-                title: 'Segunda-feira Padrão',
-                recurrence: 'Toda Segunda-feira',
-                points: [
-                  {
-                    id: 'PT-N01',
-                    name: 'Metalúrgica Araucária',
-                    address: 'Rua João Bettega, 1980',
-                    window: '08:00 - 09:30',
-                    allowedWastes: ['Sucata Metálica', 'Resíduo Industrial'],
-                    blockRestricted: true,
-                    executionsCount: 0,
-                    lastStatus: 'Pendente',
-                    displacement: null,
-                    lastRecord: null
-                  },
-                  {
-                    id: 'PT-N02',
-                    name: 'Centro Logístico Boa Vista',
-                    address: 'Av. Juscelino K., 1420',
-                    window: '09:30 - 11:00',
-                    allowedWastes: ['Reciclável Seco', 'Orgânico'],
-                    blockRestricted: true,
-                    executionsCount: 0,
-                    lastStatus: 'Pendente',
-                    displacement: null,
-                    lastRecord: null
-                  }
-                ]
-              },
-              {
-                id: 'SCH-SEG-VAR',
-                title: 'Segunda-feira Variável / Especial',
-                recurrence: 'Segunda-feira Especial',
-                points: [
-                  {
-                    id: 'PT-N03',
-                    name: 'Condomínio Parque Verde',
-                    address: 'Rua das Flores, 510',
-                    window: '08:30 - 10:30',
-                    allowedWastes: ['Orgânico', 'Reciclável Seco', 'Vidro'],
-                    blockRestricted: true,
-                    executionsCount: 0,
-                    lastStatus: 'Pendente',
-                    displacement: null,
-                    lastRecord: null
-                  }
-                ]
-              }
-            ],
+            schedules: buildScheduleMatrixForSector('N1', true),
             points: []
           },
           {
@@ -1413,30 +1579,26 @@
             mode: 'AUTONOMIA',
             schedules: [],
             points: [
-              {
+              makePointObj({
                 id: 'PT-A01',
+                clientCode: '800101',
+                officialCode: '800101',
                 name: 'Ecoponto CIC Central',
                 address: 'Rua Senador Accioly Filho, 890',
                 window: 'Autonomia diária (ilimitado)',
                 allowedWastes: ['Sucata Metálica', 'Reciclável Seco', 'Eletrônicos'],
-                blockRestricted: true,
-                executionsCount: 0,
-                lastStatus: 'Pendente',
-                displacement: null,
-                lastRecord: null
-              },
-              {
+                blockRestricted: true
+              }),
+              makePointObj({
                 id: 'PT-A02',
+                clientCode: '800102',
+                officialCode: '800102',
                 name: 'Polo Alimentício Sul',
                 address: 'Rod. do Café, km 112',
                 window: 'Autonomia diária (ilimitado)',
                 allowedWastes: ['Orgânico', 'Reciclável Seco'],
-                blockRestricted: false,
-                executionsCount: 0,
-                lastStatus: 'Pendente',
-                displacement: null,
-                lastRecord: null
-              }
+                blockRestricted: false
+              })
             ]
           }
         ];
@@ -1460,7 +1622,11 @@
         odoEnd: null,
         sectors: buildInitialSectors(),
         configSectorId: 'SEC-PROG-1',
-        configScheduleId: 'SCH-SEG-PAD',
+        configScheduleId: 'SCH-N1-SEG-W1',
+        scheduleGridWeekday: 'Segunda-feira',
+        scheduleGridWeekOrd: 1,
+        scheduleGridPage: 1,
+        pointDrawerOpen: false,
         spotPoints: [],
         selectedPointKey: null,
         displacement: {
@@ -1560,7 +1726,10 @@
 
       function getActiveScheduleObj(sectorObj) {
         if (!sectorObj || sectorObj.mode !== 'PROGRAMACAO') return null;
-        return sectorObj.schedules.find((sch) => sch.id === state.scheduleId) || sectorObj.schedules[0] || null;
+        return sectorObj.schedules.find((sch) => sch.id === state.scheduleId)
+          || sectorObj.schedules.find((sch) => sch.weekday === state.scheduleGridWeekday && sch.weekOrdinal === state.scheduleGridWeekOrd)
+          || sectorObj.schedules[0]
+          || null;
       }
 
       function getCurrentRoutePoints() {
@@ -2222,6 +2391,18 @@
         showToast(`⚡ Coleta Spot "${name}" enviada para a rota do motorista!`, 'warning');
       }
 
+            function getConfigScheduleObj(sec) {
+        if (!sec || sec.mode !== 'PROGRAMACAO') return null;
+        const match = sec.schedules.find(
+          (sch) => sch.weekday === state.scheduleGridWeekday && sch.weekOrdinal === state.scheduleGridWeekOrd
+        );
+        if (match) {
+          state.configScheduleId = match.id;
+          return match;
+        }
+        return sec.schedules.find((sch) => sch.id === state.configScheduleId) || sec.schedules[0] || null;
+      }
+
       function createSector() {
         const name = document.getElementById('newSectorNameInput').value.trim();
         const mode = document.getElementById('newSectorModeSelect').value;
@@ -2230,25 +2411,25 @@
           return;
         }
 
-        const id = `SEC-${Date.now().toString().slice(-4)}`;
+        const prefix = Date.now().toString().slice(-4);
+        const id = `SEC-${prefix}`;
+        const schedules = mode === 'PROGRAMACAO' ? buildScheduleMatrixForSector(prefix, false) : [];
         const newSec = {
           id,
           name,
           mode,
-          schedules: mode === 'PROGRAMACAO'
-            ? [{
-                id: `SCH-${Date.now().toString().slice(-4)}`,
-                title: 'Programação Padrão',
-                recurrence: 'Toda Segunda-feira',
-                points: []
-              }]
-            : [],
+          schedules,
           points: []
         };
 
         state.sectors.push(newSec);
         state.configSectorId = id;
-        state.configScheduleId = newSec.schedules[0] ? newSec.schedules[0].id : null;
+        state.sector = id;
+        state.scheduleGridWeekday = 'Segunda-feira';
+        state.scheduleGridWeekOrd = 1;
+        state.scheduleGridPage = 1;
+        state.configScheduleId = schedules[0] ? schedules[0].id : null;
+        state.scheduleId = state.configScheduleId;
         document.getElementById('newSectorNameInput').value = '';
 
         renderAll();
@@ -2259,62 +2440,88 @@
         const sec = state.sectors.find((s) => s.id === state.configSectorId) || state.sectors[0];
         if (!sec) return { sec: null, list: [] };
         if (sec.mode === 'PROGRAMACAO') {
-          const sched = sec.schedules.find((sch) => sch.id === state.configScheduleId) || sec.schedules[0];
+          const sched = getConfigScheduleObj(sec);
           return { sec, sched, list: sched ? sched.points : [] };
         }
         return { sec, sched: null, list: sec.points };
       }
 
-      function saveScheduleEdit() {
-        const sec = state.sectors.find((s) => s.id === state.configSectorId);
-        if (!sec || sec.mode !== 'PROGRAMACAO') return;
-        const sched = sec.schedules.find((sch) => sch.id === state.configScheduleId) || sec.schedules[0];
-        if (!sched) return;
-
-        const title = document.getElementById('inputScheduleTitleConfig').value.trim();
-        const recurrence = document.getElementById('selectScheduleRecurrenceConfig').value;
-        if (title) sched.title = title;
-        sched.recurrence = recurrence;
-
-        renderAll();
-        showToast(`Programação "${sched.title}" salva.`, 'success');
-      }
-
       function duplicateScheduleEdit() {
         const sec = state.sectors.find((s) => s.id === state.configSectorId);
         if (!sec || sec.mode !== 'PROGRAMACAO') return;
-        const baseSched = sec.schedules.find((sch) => sch.id === state.configScheduleId) || sec.schedules[0];
-        const clonedPoints = baseSched
-          ? baseSched.points.map((p, idx) => ({
-              ...p,
-              id: `${p.id}-V${idx + 1}`,
-              executionsCount: 0,
-              lastStatus: 'Pendente',
-              displacement: null,
-              lastRecord: null
-            }))
-          : [];
+        const currSched = getConfigScheduleObj(sec);
+        if (!currSched) return;
 
-        const newId = `SCH-${Date.now().toString().slice(-4)}`;
-        const newSched = {
-          id: newId,
-          title: baseSched ? `${baseSched.title} (Variável)` : 'Nova Programação',
-          recurrence: baseSched ? baseSched.recurrence : 'Toda Segunda-feira',
-          points: clonedPoints
-        };
+        const nextOrd = currSched.weekOrdinal < 5 ? currSched.weekOrdinal + 1 : 1;
+        const targetSched = sec.schedules.find(
+          (sch) => sch.weekday === currSched.weekday && sch.weekOrdinal === nextOrd
+        );
+        if (!targetSched) return;
 
-        sec.schedules.push(newSched);
-        state.configScheduleId = newId;
-        state.scheduleId = newId;
+        targetSched.points = currSched.points.map((p, idx) => ({
+          ...p,
+          id: `${p.id}-C${nextOrd}-${idx + 1}`,
+          executionsCount: 0,
+          lastStatus: 'Pendente',
+          displacement: null,
+          lastRecord: null
+        }));
+
+        state.scheduleGridWeekOrd = nextOrd;
+        state.configScheduleId = targetSched.id;
+        state.scheduleId = targetSched.id;
+        state.scheduleGridPage = 1;
 
         renderAll();
-        showToast(`Programação "${newSched.title}" criada.`, 'success');
+        showToast(`Pontos copiados para ${targetSched.title}.`, 'success');
+      }
+
+      function saveScheduleOrder() {
+        const target = getConfigTargetPoints();
+        if (!target.sec) return;
+        if (target.sec.mode === 'PROGRAMACAO' && target.sched) {
+          state.sector = target.sec.id;
+          state.scheduleId = target.sched.id;
+        }
+        renderAll();
+        showToast(`Ordem salva (${target.list.length} ponto(s)).`, 'success');
+      }
+
+      function clearSchedulePoints() {
+        const target = getConfigTargetPoints();
+        if (!target.sec) return;
+        if (!target.list.length) {
+          showToast('Não há programações/pontos neste slot para excluir.', 'info');
+          return;
+        }
+        target.list.length = 0;
+        state.scheduleGridPage = 1;
+        renderAll();
+        showToast(
+          target.sched ? `Programações de ${target.sched.title} removidas.` : 'Pontos removidos.',
+          'warning'
+        );
+      }
+
+      function previewRouteInApp() {
+        const target = getConfigTargetPoints();
+        if (!target.sec) return;
+        state.sector = target.sec.id;
+        if (target.sec.mode === 'PROGRAMACAO' && target.sched) {
+          state.scheduleId = target.sched.id;
+        }
+        const firstPt = getCurrentRoutePoints()[0];
+        if (firstPt) state.selectedPointKey = firstPt.key;
+        goToScreen('rota');
+        showToast(`Rota carregada no simulador: ${target.sec.name}.`, 'info');
       }
 
       function addPointToConfigSector() {
         const target = getConfigTargetPoints();
         if (!target.sec) return;
 
+        const clientCode = (document.getElementById('newPointClientCodeInput') && document.getElementById('newPointClientCodeInput').value.trim()) || '';
+        const officialCode = (document.getElementById('newPointOfficialCodeInput') && document.getElementById('newPointOfficialCodeInput').value.trim()) || '';
         const name = document.getElementById('newPointNameInput').value.trim();
         const address = document.getElementById('newPointAddressInput').value.trim();
         const windowTxt = document.getElementById('newPointWindowInput').value.trim();
@@ -2322,29 +2529,33 @@
         const wastes = Array.from(document.querySelectorAll('.new-pt-waste-chk:checked')).map((c) => c.value);
 
         if (!name || !address) {
-          showToast('Informe o nome e o endereço do ponto.', 'error');
+          showToast('Informe o Ponto de Coleta e o Endereço.', 'error');
           return;
         }
 
-        target.list.push({
+        const seqNum = 5000000 + target.list.length + 1;
+        target.list.push(makePointObj({
           id: `PT-${Date.now().toString().slice(-4)}`,
+          clientCode: clientCode || String(seqNum),
+          officialCode: officialCode || clientCode || String(seqNum),
           name,
           address,
           window: windowTxt || (target.sec.mode === 'AUTONOMIA' ? 'Autonomia diária' : '08:00 - 17:00'),
           allowedWastes: wastes.length > 0 ? wastes : [...WASTE_TYPES],
           blockRestricted,
-          executionsCount: 0,
-          lastStatus: 'Pendente',
-          displacement: null,
-          lastRecord: null
-        });
+          activeRoute: true,
+          activeGenerator: true
+        }));
 
+        if (document.getElementById('newPointClientCodeInput')) document.getElementById('newPointClientCodeInput').value = '';
+        if (document.getElementById('newPointOfficialCodeInput')) document.getElementById('newPointOfficialCodeInput').value = '';
         document.getElementById('newPointNameInput').value = '';
         document.getElementById('newPointAddressInput').value = '';
         document.getElementById('newPointWindowInput').value = '';
+        state.pointDrawerOpen = false;
 
         renderAll();
-        showToast(`Ponto "${name}" adicionado ao setor.`, 'success');
+        showToast(`Ponto "${name}" cadastrado.`, 'success');
       }
 
       function toggleNetworkState() {
@@ -2395,7 +2606,11 @@
           odoEnd: null,
           sectors: buildInitialSectors(),
           configSectorId: 'SEC-PROG-1',
-          configScheduleId: 'SCH-SEG-PAD',
+          configScheduleId: 'SCH-N1-SEG-W1',
+          scheduleGridWeekday: 'Segunda-feira',
+          scheduleGridWeekOrd: 1,
+          scheduleGridPage: 1,
+          pointDrawerOpen: false,
           spotPoints: [],
           selectedPointKey: null,
           displacement: {
@@ -3122,9 +3337,9 @@
         }
       }
 
-      function renderSectorsTab() {
+            function renderSectorsTab() {
         const secSel = document.getElementById('selectSectorConfig');
-        secSel.innerHTML = state.sectors.map((s) => `<option value="${s.id}">${s.name} (${s.mode})</option>`).join('');
+        secSel.innerHTML = state.sectors.map((s) => `<option value="${s.id}">${s.name} [${s.mode}]</option>`).join('');
         if (!state.sectors.some((s) => s.id === state.configSectorId)) {
           state.configSectorId = state.sectors[0].id;
         }
@@ -3136,93 +3351,162 @@
         const progBox = document.getElementById('configProgControls');
         const autoBox = document.getElementById('configAutoControls');
 
-        if (sec.mode === 'PROGRAMACAO') {
-          progBox.classList.remove('hidden');
-          autoBox.classList.add('hidden');
-
-          const schSel = document.getElementById('selectScheduleConfig');
-          schSel.innerHTML = sec.schedules.map((sch) => `<option value="${sch.id}">${sch.title} • ${sch.recurrence}</option>`).join('');
-          if (!sec.schedules.some((sch) => sch.id === state.configScheduleId) && sec.schedules[0]) {
-            state.configScheduleId = sec.schedules[0].id;
-          }
-          schSel.value = state.configScheduleId || '';
-
-          const activeSch = sec.schedules.find((sch) => sch.id === state.configScheduleId) || sec.schedules[0];
-          if (activeSch) {
-            document.getElementById('inputScheduleTitleConfig').value = activeSch.title;
-            document.getElementById('selectScheduleRecurrenceConfig').value = activeSch.recurrence;
-          }
-        } else {
-          progBox.classList.add('hidden');
-          autoBox.classList.remove('hidden');
-        }
-
         const newPtBox = document.getElementById('newPointWasteCheckboxes');
-        if (!newPtBox.dataset.initialized) {
+        if (newPtBox && !newPtBox.dataset.initialized) {
           newPtBox.innerHTML = WASTE_TYPES.map((w, i) => `
-            <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-800 cursor-pointer">
-              <input type="checkbox" value="${w}" ${i < 2 ? 'checked' : ''} class="new-pt-waste-chk rounded text-indigo-600" />
+            <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-300 bg-white text-[10px] font-semibold text-slate-800 cursor-pointer">
+              <input type="checkbox" value="${w}" ${i < 2 ? 'checked' : ''} class="new-pt-waste-chk rounded text-sky-700" />
               <span>${w}</span>
             </label>
           `).join('');
           newPtBox.dataset.initialized = '1';
         }
 
-        const target = getConfigTargetPoints();
-        const ptsContainer = document.getElementById('configPointsListBox');
-
-        if (!target.list || target.list.length === 0) {
-          ptsContainer.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-3 text-xs text-slate-500 text-center">Nenhum ponto cadastrado neste escopo ainda.</div>`;
-          return;
+        const drawer = document.getElementById('newPointFormDrawer');
+        if (drawer) {
+          drawer.classList.toggle('hidden', !state.pointDrawerOpen);
         }
 
-        ptsContainer.innerHTML = target.list.map((pt, pIdx) => {
-          const wasteChips = WASTE_TYPES.map((w) => {
-            const allowed = pt.allowedWastes.includes(w);
-            return `
-              <button
-                type="button"
-                data-pt-idx="${pIdx}"
-                data-waste-name="${w}"
-                class="toggle-pt-waste-btn px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer transition ${
-                  allowed
-                    ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                    : 'bg-slate-100 text-slate-400 border-slate-200 line-through'
-                }"
-              >
-                ${allowed ? '✓ ' : '+ '}${w}
-              </button>
+        if (sec.mode === 'PROGRAMACAO') {
+          progBox.classList.remove('hidden');
+          autoBox.classList.add('hidden');
+
+          document.querySelectorAll('.sched-day-tab').forEach((btn) => {
+            const wd = btn.getAttribute('data-weekday');
+            btn.classList.toggle('is-active', wd === state.scheduleGridWeekday);
+          });
+
+          document.querySelectorAll('.sched-week-tab').forEach((btn) => {
+            const ord = parseInt(btn.getAttribute('data-week-ord'), 10);
+            btn.classList.toggle('is-active', ord === state.scheduleGridWeekOrd);
+            btn.textContent = `${ord}º ${state.scheduleGridWeekday}`;
+          });
+
+          const activeSched = getConfigScheduleObj(sec);
+          const slotLabel = activeSched ? activeSched.title : `${state.scheduleGridWeekOrd}º ${state.scheduleGridWeekday}`;
+          document.getElementById('activeSlotSummaryLabel').textContent = slotLabel;
+
+          const points = activeSched ? activeSched.points : [];
+          const pageSize = 8;
+          const totalPages = Math.max(1, Math.ceil(points.length / pageSize));
+          if (state.scheduleGridPage > totalPages) state.scheduleGridPage = totalPages;
+          if (state.scheduleGridPage < 1) state.scheduleGridPage = 1;
+
+          const startIdx = (state.scheduleGridPage - 1) * pageSize;
+          const pageItems = points.slice(startIdx, startIdx + pageSize);
+
+          const tbody = document.getElementById('scheduleGridTableBody');
+          if (pageItems.length === 0) {
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="8" class="py-5 px-3 text-center text-slate-500">
+                  Nenhum ponto cadastrado em <strong>${slotLabel}</strong>. Clique em <strong>Cadastrar Ponto</strong> para adicionar.
+                </td>
+              </tr>
             `;
-          }).join('');
+          } else {
+            tbody.innerHTML = pageItems.map((pt, idxOnPage) => {
+              const globalIdx = startIdx + idxOnPage;
+              const wasteChips = WASTE_TYPES.map((w) => {
+                const allowed = pt.allowedWastes.includes(w);
+                return `
+                  <button
+                    type="button"
+                    data-pt-idx="${globalIdx}"
+                    data-waste-name="${w}"
+                    class="toggle-pt-waste-btn px-1.5 py-0.5 rounded text-[10px] font-bold border cursor-pointer transition ${
+                      allowed
+                        ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
+                        : 'bg-slate-100 text-slate-400 border-slate-200 line-through'
+                    }"
+                    title="Alternar resíduo permitido"
+                  >
+                    ${allowed ? '✓ ' : '+ '}${w}
+                  </button>
+                `;
+              }).join('');
 
-          return `
-            <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
+              return `
+                <tr class="hover:bg-sky-50/40">
+                  <td class="py-1.5 px-2 border-r border-slate-200 text-center whitespace-nowrap">
+                    <button type="button" data-pt-idx="${globalIdx}" class="move-pt-up-btn px-1 text-slate-600 hover:text-sky-800 font-bold cursor-pointer" title="Subir">↑</button>
+                    <button type="button" data-pt-idx="${globalIdx}" class="move-pt-down-btn px-1 text-slate-600 hover:text-sky-800 font-bold cursor-pointer" title="Descer">↓</button>
+                    <button type="button" data-pt-idx="${globalIdx}" class="delete-pt-btn px-1 text-rose-600 hover:text-rose-800 font-bold cursor-pointer" title="Excluir ponto">✕</button>
+                  </td>
+                  <td class="py-1.5 px-2 border-r border-slate-200 font-mono text-slate-700 whitespace-nowrap">${pt.clientCode || '—'}</td>
+                  <td class="py-1.5 px-2 border-r border-slate-200 font-mono text-slate-700 whitespace-nowrap">${pt.officialCode || '—'}</td>
+                  <td class="py-1.5 px-2 border-r border-slate-200 font-bold text-slate-900">${pt.name}</td>
+                  <td class="py-1.5 px-2 border-r border-slate-200 text-slate-700">${pt.address}</td>
+                  <td class="py-1.5 px-2 border-r border-slate-200">
+                    <div class="flex flex-wrap gap-1">${wasteChips}</div>
+                  </td>
+                  <td class="py-1.5 px-2 border-r border-slate-200 text-center whitespace-nowrap">
+                    <button type="button" data-pt-idx="${globalIdx}" class="toggle-active-route-btn px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                      pt.activeRoute ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+                    }">${pt.activeRoute ? 'Sim' : 'Não'}</button>
+                  </td>
+                  <td class="py-1.5 px-2 text-center whitespace-nowrap">
+                    <button type="button" data-pt-idx="${globalIdx}" class="toggle-active-gen-btn px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                      pt.activeGenerator ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+                    }">${pt.activeGenerator ? 'Sim' : 'Não'}</button>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+          }
+
+          document.getElementById('inputGridPageNum').value = state.scheduleGridPage;
+          document.getElementById('gridTotalPagesLabel').textContent = `de ${totalPages}`;
+          const firstShown = points.length === 0 ? 0 : startIdx + 1;
+          const lastShown = Math.min(points.length, startIdx + pageItems.length);
+          document.getElementById('gridRecordsRangeLabel').textContent =
+            points.length === 0 ? '0 registro(s)' : `${firstShown} à ${lastShown} de ${points.length} registro(s)`;
+
+          bindGridRowActions(points);
+        } else {
+          progBox.classList.add('hidden');
+          autoBox.classList.remove('hidden');
+
+          const autoContainer = document.getElementById('autoPointsListBox');
+          if (!sec.points || sec.points.length === 0) {
+            autoContainer.innerHTML = `<div class="rounded-lg border border-dashed border-slate-300 p-3 text-xs text-slate-500 text-center">Nenhum ponto de autonomia cadastrado.</div>`;
+          } else {
+            autoContainer.innerHTML = sec.points.map((pt, idx) => `
+              <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div class="text-xs font-extrabold text-slate-900">${pt.name}</div>
-                  <div class="text-[11px] text-slate-600">${pt.address} • ${pt.window}</div>
+                  <div class="text-xs font-extrabold text-slate-900">${pt.name} <span class="text-[10px] font-normal text-slate-500">(${pt.clientCode || pt.id})</span></div>
+                  <div class="text-[11px] text-slate-600">${pt.address} • Resíduos: ${pt.allowedWastes.join(', ')}</div>
                 </div>
-                <label class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 cursor-pointer">
-                  <input type="checkbox" data-pt-idx="${pIdx}" class="toggle-pt-block-chk rounded text-rose-600" ${pt.blockRestricted ? 'checked' : ''} />
-                  <span>Bloquear fora da lista</span>
-                </label>
+                <button type="button" data-pt-idx="${idx}" class="delete-auto-pt-btn px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer">
+                  Remover
+                </button>
               </div>
-              <div class="flex flex-wrap gap-1">${wasteChips}</div>
-            </div>
-          `;
-        }).join('');
+            `).join('');
 
-        ptsContainer.querySelectorAll('.toggle-pt-waste-btn').forEach((btn) => {
+            autoContainer.querySelectorAll('.delete-auto-pt-btn').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
+                sec.points.splice(idx, 1);
+                renderAll();
+              });
+            });
+          }
+        }
+      }
+
+      function bindGridRowActions(pointsList) {
+        const tbody = document.getElementById('scheduleGridTableBody');
+        tbody.querySelectorAll('.toggle-pt-waste-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
             const wName = btn.getAttribute('data-waste-name');
-            const pointObj = target.list[idx];
+            const pointObj = pointsList[idx];
             if (!pointObj) return;
             if (pointObj.allowedWastes.includes(wName)) {
               if (pointObj.allowedWastes.length > 1) {
                 pointObj.allowedWastes = pointObj.allowedWastes.filter((item) => item !== wName);
               } else {
-                showToast('O ponto deve manter ao menos 1 tipo de resíduo permitido.', 'warning');
+                showToast('Mantenha ao menos 1 resíduo permitido no ponto.', 'warning');
               }
             } else {
               pointObj.allowedWastes.push(wName);
@@ -3231,13 +3515,56 @@
           });
         });
 
-        ptsContainer.querySelectorAll('.toggle-pt-block-chk').forEach((chk) => {
-          chk.addEventListener('change', () => {
-            const idx = parseInt(chk.getAttribute('data-pt-idx'), 10);
-            if (target.list[idx]) {
-              target.list[idx].blockRestricted = chk.checked;
+        tbody.querySelectorAll('.toggle-active-route-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
+            if (pointsList[idx]) {
+              pointsList[idx].activeRoute = !pointsList[idx].activeRoute;
               renderAll();
             }
+          });
+        });
+
+        tbody.querySelectorAll('.toggle-active-gen-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
+            if (pointsList[idx]) {
+              pointsList[idx].activeGenerator = !pointsList[idx].activeGenerator;
+              renderAll();
+            }
+          });
+        });
+
+        tbody.querySelectorAll('.move-pt-up-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
+            if (idx > 0) {
+              const temp = pointsList[idx - 1];
+              pointsList[idx - 1] = pointsList[idx];
+              pointsList[idx] = temp;
+              renderAll();
+            }
+          });
+        });
+
+        tbody.querySelectorAll('.move-pt-down-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
+            if (idx < pointsList.length - 1) {
+              const temp = pointsList[idx + 1];
+              pointsList[idx + 1] = pointsList[idx];
+              pointsList[idx] = temp;
+              renderAll();
+            }
+          });
+        });
+
+        tbody.querySelectorAll('.delete-pt-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
+            pointsList.splice(idx, 1);
+            renderAll();
+            showToast('Ponto removido da programação.', 'info');
           });
         });
       }
@@ -3386,23 +3713,94 @@
         });
         document.getElementById('btnSendSpotCollection').addEventListener('click', dispatchSpot);
 
-        // Aba Setores & Resíduos
+        // Aba Setores & Resíduos (Grade Semanal + 1º..5º + Toolbar + Paginação)
         document.getElementById('btnAddNewSector').addEventListener('click', createSector);
         document.getElementById('selectSectorConfig').addEventListener('change', (e) => {
           state.configSectorId = e.target.value;
+          state.scheduleGridPage = 1;
           const sec = state.sectors.find((s) => s.id === state.configSectorId);
-          if (sec && sec.mode === 'PROGRAMACAO' && sec.schedules[0]) {
-            state.configScheduleId = sec.schedules[0].id;
+          if (sec && sec.mode === 'PROGRAMACAO') {
+            const sch = getConfigScheduleObj(sec);
+            if (sch) state.configScheduleId = sch.id;
           }
           renderAll();
         });
-        document.getElementById('selectScheduleConfig').addEventListener('change', (e) => {
-          state.configScheduleId = e.target.value;
+
+        document.querySelectorAll('.sched-day-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.scheduleGridWeekday = btn.getAttribute('data-weekday');
+            state.scheduleGridPage = 1;
+            const sec = state.sectors.find((s) => s.id === state.configSectorId);
+            const sch = getConfigScheduleObj(sec);
+            if (sch) {
+              state.configScheduleId = sch.id;
+              if (state.sector === sec.id) state.scheduleId = sch.id;
+            }
+            renderAll();
+          });
+        });
+
+        document.querySelectorAll('.sched-week-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.scheduleGridWeekOrd = parseInt(btn.getAttribute('data-week-ord'), 10);
+            state.scheduleGridPage = 1;
+            const sec = state.sectors.find((s) => s.id === state.configSectorId);
+            const sch = getConfigScheduleObj(sec);
+            if (sch) {
+              state.configScheduleId = sch.id;
+              if (state.sector === sec.id) state.scheduleId = sch.id;
+            }
+            renderAll();
+          });
+        });
+
+        document.getElementById('btnToggleNewPointForm').addEventListener('click', () => {
+          state.pointDrawerOpen = !state.pointDrawerOpen;
           renderAll();
         });
-        document.getElementById('btnSaveScheduleConfig').addEventListener('click', saveScheduleEdit);
+        document.getElementById('btnToggleAutoPointForm').addEventListener('click', () => {
+          state.pointDrawerOpen = !state.pointDrawerOpen;
+          renderAll();
+        });
+        document.getElementById('btnClosePointDrawer').addEventListener('click', () => {
+          state.pointDrawerOpen = false;
+          renderAll();
+        });
+
+        document.getElementById('btnSaveScheduleOrder').addEventListener('click', saveScheduleOrder);
+        document.getElementById('btnClearSchedulePoints').addEventListener('click', clearSchedulePoints);
+        document.getElementById('btnPreviewRouteInApp').addEventListener('click', previewRouteInApp);
         document.getElementById('btnDuplicateScheduleConfig').addEventListener('click', duplicateScheduleEdit);
         document.getElementById('btnAddPointToSector').addEventListener('click', addPointToConfigSector);
+
+        document.getElementById('btnGridFirstPage').addEventListener('click', () => {
+          state.scheduleGridPage = 1;
+          renderAll();
+        });
+        document.getElementById('btnGridPrevPage').addEventListener('click', () => {
+          state.scheduleGridPage = Math.max(1, state.scheduleGridPage - 1);
+          renderAll();
+        });
+        document.getElementById('btnGridNextPage').addEventListener('click', () => {
+          state.scheduleGridPage += 1;
+          renderAll();
+        });
+        document.getElementById('btnGridLastPage').addEventListener('click', () => {
+          const target = getConfigTargetPoints();
+          state.scheduleGridPage = Math.max(1, Math.ceil((target.list || []).length / 8));
+          renderAll();
+        });
+        document.getElementById('inputGridPageNum').addEventListener('change', (e) => {
+          const val = parseInt(e.target.value, 10);
+          if (!isNaN(val) && val >= 1) {
+            state.scheduleGridPage = val;
+            renderAll();
+          }
+        });
+        document.getElementById('btnGridRefresh').addEventListener('click', () => {
+          renderAll();
+          showToast('Grade atualizada.', 'info');
+        });
       }
 
       document.addEventListener('DOMContentLoaded', () => {
