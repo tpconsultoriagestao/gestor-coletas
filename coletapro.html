@@ -210,6 +210,81 @@
       color: #f1f5f9 !important;
     }
 
+    /* Grid de acompanhamento operacional (inspirado no modelo de liderança) */
+    .ops-grid-shell {
+      border: 1px solid #cbd5e1;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    body.dark-mode .ops-grid-shell {
+      border-color: #1e293b !important;
+      background: #111827 !important;
+    }
+    .ops-grid-th {
+      background: #f8fafc;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 8px;
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #cbd5e1;
+      white-space: nowrap;
+    }
+    body.dark-mode .ops-grid-th {
+      background: #0f172a !important;
+      color: #cbd5e1 !important;
+      border-color: #1e293b !important;
+    }
+    .ops-grid-td {
+      padding: 5px 8px;
+      font-size: 11px;
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    body.dark-mode .ops-grid-td {
+      border-color: #1e293b !important;
+    }
+    .ops-progress-cell {
+      position: relative;
+      height: 22px;
+      min-width: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      overflow: hidden;
+      border-radius: 2px;
+    }
+    .ops-progress-label {
+      position: relative;
+      z-index: 2;
+      padding: 0 6px;
+      line-height: 1;
+    }
+    .ops-action-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 3px;
+      font-size: 10px;
+      line-height: 1;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.12s ease;
+    }
+    .ops-action-icon:hover {
+      transform: scale(1.08);
+      background-color: #e2e8f0;
+    }
+    body.dark-mode .ops-action-icon:hover {
+      background-color: #334155 !important;
+    }
+
     .phone-bezel {
       box-shadow:
         0 25px 50px -12px rgba(15, 23, 42, 0.35),
@@ -1256,42 +1331,92 @@
             </div>
           </div>
 
-          <!-- ABA 1: MONITORAMENTO AO VIVO & FILA -->
+          <!-- ABA 1: MONITORAMENTO AO VIVO & FILA (GRID DE ACOMPANHAMENTO AOS MOTORISTAS) -->
           <div id="web-panel-monitor" class="web-panel space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
-                <div class="text-[10px] font-bold uppercase text-slate-500">Operador &amp; Veículo</div>
-                <div id="monActiveDriver" class="font-extrabold text-slate-900">Aguardando validação</div>
-                <div id="monActiveSectorPlate" class="text-[11px] text-slate-600">Setor: — • Placa: —</div>
+            <!-- Barra superior de filtro por Data e sincronização -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <label for="opsFilterDateInput" class="font-bold text-slate-700">Data:</label>
+                <input
+                  id="opsFilterDateInput"
+                  type="date"
+                  value="2026-12-10"
+                  class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+                <button
+                  id="btnOpsFilterToday"
+                  type="button"
+                  class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-700 cursor-pointer"
+                >
+                  10/12/2026
+                </button>
+                <button
+                  id="btnOpsFilterClearDate"
+                  type="button"
+                  class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-600 cursor-pointer"
+                >
+                  Todas
+                </button>
               </div>
 
-              <div class="rounded-xl border border-sky-200 bg-sky-50/60 p-3 space-y-1">
-                <div class="text-[10px] font-bold uppercase text-sky-800">Deslocamento &amp; Pausa</div>
-                <div id="monDisplacementInfo" class="font-extrabold text-sky-950">Desloc.: —</div>
-                <div id="monPauseInfo" class="text-[11px] text-sky-900">Pausa: Nenhuma</div>
-              </div>
-
-              <div class="rounded-xl border border-rose-200 bg-rose-50/50 p-3 space-y-1">
-                <div class="text-[10px] font-bold uppercase text-rose-800">SOS &amp; Refeição</div>
-                <div id="monSosSummary" class="font-extrabold text-rose-900">SOS: Normal</div>
-                <div id="monMealSummary" class="text-[11px] text-slate-700">Refeição: Não iniciada</div>
-              </div>
-
-              <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-1 flex flex-col justify-between">
-                <div>
-                  <div class="text-[10px] font-bold uppercase text-emerald-800">Fila Offline</div>
-                  <div id="monQueueCount" class="font-extrabold text-emerald-950">0 pendente(s)</div>
-                </div>
-                <button id="btnWebSyncQueue" type="button" class="mt-2 w-full py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-extrabold cursor-pointer disabled:cursor-not-allowed">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span id="monActiveDriver" class="font-bold text-slate-700 hidden sm:inline">Aguardando validação</span>
+                <span id="monActiveSectorPlate" class="text-[11px] text-slate-500 hidden"></span>
+                <span id="monDisplacementInfo" class="text-[11px] text-slate-500 hidden"></span>
+                <span id="monPauseInfo" class="text-[11px] text-slate-500 hidden"></span>
+                <span id="monSosSummary" class="text-[11px] text-slate-500 hidden"></span>
+                <span id="monMealSummary" class="text-[11px] text-slate-500 hidden"></span>
+                <span id="monQueueCount" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-slate-700">0 pendente(s)</span>
+                <button id="btnWebSyncQueue" type="button" class="py-1 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-extrabold cursor-pointer disabled:cursor-not-allowed">
                   Sincronizar Fila
                 </button>
               </div>
             </div>
 
-            <!-- Tabela de apontamentos recentes -->
+            <!-- Grid de Acompanhamento aos Motoristas (estilo planilha/grade operacional) -->
+            <div class="ops-grid-shell space-y-0">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[920px]">
+                  <thead>
+                    <tr>
+                      <th class="ops-grid-th w-[96px] text-center">Ações</th>
+                      <th class="ops-grid-th">Saídas</th>
+                      <th class="ops-grid-th">Rota ↑</th>
+                      <th class="ops-grid-th">Motorista</th>
+                      <th class="ops-grid-th">Veículo</th>
+                      <th class="ops-grid-th">Data</th>
+                      <th class="ops-grid-th">Início Almoço</th>
+                      <th class="ops-grid-th text-right">KM Rodado</th>
+                      <th class="ops-grid-th text-right">Abastecimento</th>
+                      <th class="ops-grid-th text-center">Ocorrência</th>
+                      <th class="ops-grid-th text-center">Sucesso</th>
+                      <th class="ops-grid-th text-center">Visão Geral</th>
+                    </tr>
+                  </thead>
+                  <tbody id="driverTrackingGridBody" class="bg-white"></tbody>
+                </table>
+              </div>
+
+              <!-- Barra de paginação inferior no estilo da grade -->
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border-t border-slate-300 px-3 py-1.5 text-[11px] text-slate-700">
+                <div class="flex items-center gap-1.5">
+                  <button id="btnOpsFirstPage" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-200 font-bold cursor-pointer" title="Primeira página">«</button>
+                  <button id="btnOpsPrevPage" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-200 font-bold cursor-pointer" title="Página anterior">‹</button>
+                  <span>Página</span>
+                  <input id="inputOpsPageNum" type="number" min="1" value="1" class="w-10 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-center text-[11px] font-bold" />
+                  <span id="opsTotalPagesLabel">de 1</span>
+                  <button id="btnOpsNextPage" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-200 font-bold cursor-pointer" title="Próxima página">›</button>
+                  <button id="btnOpsLastPage" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-200 font-bold cursor-pointer" title="Última página">»</button>
+                  <button id="btnOpsRefresh" type="button" class="ml-1 px-1.5 py-0.5 rounded hover:bg-slate-200 font-bold cursor-pointer" title="Atualizar grade">↻</button>
+                </div>
+                <div id="opsRecordsRangeLabel" class="font-semibold text-slate-600">0 registro(s)</div>
+              </div>
+            </div>
+
+            <!-- Tabela compacta de apontamentos recentes -->
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <h3 class="text-sm font-extrabold text-slate-900">Apontamentos Recentes</h3>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Apontamentos Recentes (Pontos &amp; Exceções)</h3>
                 <span id="recordsCounterBadge" class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-lg">0 registros</span>
               </div>
 
@@ -1309,7 +1434,7 @@
                   </thead>
                   <tbody id="recordsTableBody" class="divide-y divide-slate-100 text-xs">
                     <tr>
-                      <td colspan="6" class="py-6 text-center text-slate-400 italic">Nenhum apontamento registrado ainda.</td>
+                      <td colspan="6" class="py-5 text-center text-slate-400 italic">Nenhum apontamento registrado ainda.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1905,9 +2030,40 @@ create table if not exists coletapro_events (
         ];
       }
 
+      function buildInitialOpsRoster() {
+        return [
+          { id: 'DRV-02', departureLate: false, routeLabel: '1º Qui - Cargill 03 N', driverName: 'MARIANA SOUZA ROCHA', vehicle: 'JCY6E27', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 0, succTotal: 5, genDone: 0, genTotal: 5, sectorId: 'SEC-PROG-1' },
+          { id: 'DRV-03', departureLate: true, routeLabel: '1º Qui - ECO02', driverName: 'ROBERTO LIMA SANTOS', vehicle: 'FCB6D41', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 0, succTotal: 6, genDone: 0, genTotal: 6, sectorId: 'SEC-PROG-1' },
+          { id: 'OPS-04', departureLate: false, routeLabel: '1º Ter - Usina São Martinho ...', driverName: 'CAIO MARQUES SOUSA', vehicle: 'TIY0B68', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 5, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 0, succTotal: 0, genDone: 0, genTotal: 0, sectorId: 'SEC-PROG-1' },
+          { id: 'OPS-05', departureLate: false, routeLabel: '2º Qui - Compactador 01 N - ...', driverName: 'AGUINALDO DONIZETE JUNI...', vehicle: 'PRP2H53', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 9, succTotal: 21, genDone: 9, genTotal: 21, barMode: 'success-amber', sectorId: 'SEC-PROG-1' },
+          { id: 'OPS-06', departureLate: false, routeLabel: '2º Qui - Compactador 02 N - ...', driverName: 'JONATA VALENTIM DOS REIS', vehicle: 'AYP1J20', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 11, succTotal: 13, genDone: 11, genTotal: 13, barMode: 'success-green', sectorId: 'SEC-PROG-1' },
+          { id: 'OPS-07', departureLate: true, routeLabel: '2º Qui - Compactador 03 N - ...', driverName: 'TIAGO PEREIRA DA SILVA', vehicle: 'PRP1G43', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 7, succTotal: 19, genDone: 7, genTotal: 19, barMode: 'success-amber', sectorId: 'SEC-PROG-1' },
+          { id: 'OPS-08', departureLate: true, routeLabel: '2º Qui - Compactador 04 N - ...', driverName: 'ANTONIO FLORENCIO DA SIL...', vehicle: 'PRM1I83', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 12, succTotal: 21, genDone: 12, genTotal: 21, barMode: 'success-amber', sectorId: 'SEC-PROG-1' },
+          { id: 'OPS-09', departureLate: true, routeLabel: '2º Qui - Compactador 05 N - ...', driverName: 'FERNANDO CASALLI', vehicle: 'AYP1H65', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 3, succTotal: 19, genDone: 3, genTotal: 19, barMode: 'danger', sectorId: 'SEC-PROG-1' },
+          { id: 'OPS-10', departureLate: true, routeLabel: '2º Qui - Compactador 06 N - ...', driverName: 'CLEONIS DOS SANTOS MOU...', vehicle: 'FGQ4A77', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 9, succTotal: 15, genDone: 9, genTotal: 15, barMode: 'success-amber', sectorId: 'SEC-PROG-1' },
+          { id: 'OPS-11', departureLate: true, routeLabel: '2º Qui - Compactador 07 N - ...', driverName: 'JONAS MYKAEL BATISTA GO...', vehicle: 'FCB6D61', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 4, succTotal: 10, genDone: 4, genTotal: 10, barMode: 'success-amber', sectorId: 'SEC-PROG-1' },
+          { id: 'OPS-12', departureLate: true, routeLabel: '2º Qui - Compactador 08 N - ...', driverName: 'DANIEL GONÇALVES DE LIMA', vehicle: 'PRM2A93', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 4, succTotal: 9, genDone: 4, genTotal: 9, barMode: 'success-amber', sectorId: 'SEC-PROG-1' },
+          { id: 'OPS-13', departureLate: true, routeLabel: '2º Qui - Compactador 09 N - ...', driverName: 'MAURO ANDRÉ DE OLIVEIRA', vehicle: 'FRT4014', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 3, succTotal: 12, genDone: 3, genTotal: 12, barMode: 'danger', sectorId: 'SEC-PROG-1' },
+          { id: 'OPS-14', departureLate: false, routeLabel: '2º Qui - Munck 01 N - RP', driverName: 'JOAO CARLOS RODRIGUES', vehicle: 'FRE5410', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 0, succTotal: 0, genDone: 0, genTotal: 0, sectorId: 'SEC-AUTO-1' },
+          { id: 'OPS-15', departureLate: false, routeLabel: '2º Qui - Poliguindaste 01 N - ...', driverName: 'JEFFERSON RODRIGUES MOT...', vehicle: 'AUH3725', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 1, genDone: 0, genTotal: 1, sectorId: 'SEC-AUTO-1' },
+          { id: 'OPS-16', departureLate: true, routeLabel: '2º Qui - Roll on/off 01 N - RP', driverName: 'FERNANDO BOCARDO SINH...', vehicle: 'SRV7C19', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 0, succTotal: 3, genDone: 0, genTotal: 3, sectorId: 'SEC-PROG-1' },
+          { id: 'OPS-17', departureLate: true, routeLabel: '2º Qui - Roll on/off 02 N - RP', driverName: 'SIMARIO PEREIRA DA SILVA', vehicle: 'FQE5033', dateIso: '2026-12-10', dateBr: '10/12/2026', lunchStart: '', kmDriven: 0, fuelLiters: 0, occDone: 0, occTotal: 0, succDone: 1, succTotal: 3, genDone: 1, genTotal: 3, barMode: 'success-amber', sectorId: 'SEC-PROG-1' }
+        ];
+      }
+
+      function formatDateIsoToBr(isoStr) {
+        if (!isoStr || typeof isoStr !== 'string') return '10/12/2026';
+        const parts = isoStr.split('-');
+        if (parts.length !== 3) return isoStr;
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      }
+
       let state = {
         screen: 'facial',
         webTab: 'monitor',
+        opsFilterDate: '2026-12-10',
+        opsPage: 1,
+        opsRoster: buildInitialOpsRoster(),
         routeFilter: 'TODOS',
         qrSearchQuery: '',
         qrScannerOpen: false,
@@ -3268,6 +3424,9 @@ create table if not exists coletapro_events (
         state = {
           screen: 'facial',
           webTab: state.webTab,
+          opsFilterDate: '2026-12-10',
+          opsPage: 1,
+          opsRoster: buildInitialOpsRoster(),
           routeFilter: 'TODOS',
           qrSearchQuery: '',
           qrScannerOpen: false,
@@ -4002,7 +4161,250 @@ create table if not exists coletapro_events (
         }
       }
 
+      function buildDriverTrackingRows() {
+        const activeDriver = ensureValidDriverSelection();
+        const sec = getActiveSectorObj();
+        const sched = getActiveScheduleObj(sec);
+        const routePts = getCurrentRoutePoints();
+
+        const totalRoutePts = routePts.length;
+        const collectedRoutePts = routePts.filter((p) => p.status === 'Coletado').length;
+        const handledRoutePts = routePts.filter((p) => p.status !== 'Pendente').length;
+        const occCount = state.occurrence.history.length + (state.occurrence.paused ? 1 : 0);
+
+        const kmDriven = (state.odoEnd !== null && !isNaN(state.odoEnd) && state.odoEnd >= state.odoStart)
+          ? Math.max(0, Math.round(state.odoEnd - state.odoStart))
+          : (state.journeyStarted ? Math.max(0, handledRoutePts * 4) : 0);
+
+        const activeDateIso = state.opsFilterDate || '2026-12-10';
+        const activeDateBr = formatDateIsoToBr(activeDateIso);
+
+        const liveRow = {
+          id: activeDriver.id,
+          isLiveDriver: true,
+          driverId: activeDriver.id,
+          departureLate: Boolean(state.sos.status !== 'Normal' || state.occurrence.paused),
+          routeLabel: sec.mode === 'PROGRAMACAO' && sched
+            ? `${sched.title} • ${sec.name}`
+            : `${sec.name} • Autonomia`,
+          driverName: activeDriver.name.toUpperCase(),
+          vehicle: state.plate || 'ABC-1D23',
+          dateIso: activeDateIso,
+          dateBr: activeDateBr,
+          lunchStart: state.meal.startTime || '',
+          kmDriven,
+          fuelLiters: 0,
+          occDone: state.occurrence.paused ? Math.max(1, occCount) : occCount,
+          occTotal: Math.max(occCount, state.occurrence.paused ? 1 : 0),
+          succDone: collectedRoutePts,
+          succTotal: totalRoutePts,
+          genDone: handledRoutePts,
+          genTotal: totalRoutePts,
+          barMode: 'auto',
+          sectorId: sec.id
+        };
+
+        const otherRows = (state.opsRoster || []).filter((r) => r.id !== activeDriver.id);
+        return [liveRow, ...otherRows];
+      }
+
+      function renderProgressBarCell(done, total, mode = 'auto') {
+        const safeTotal = Math.max(0, Number(total) || 0);
+        const safeDone = Math.max(0, Math.min(safeTotal || Number(done) || 0, Number(done) || 0));
+        const pct = safeTotal > 0 ? Math.round((safeDone / safeTotal) * 100) : 0;
+
+        let trackBg = '#e2e8f0';
+        let fillBg = '#146c78';
+        let textColor = safeDone > 0 && pct >= 45 ? '#ffffff' : '#1e293b';
+
+        if (mode === 'occurrence') {
+          trackBg = '#fde8e8';
+          fillBg = safeDone > 0 ? '#d97706' : '#fde8e8';
+          textColor = safeDone > 0 && pct >= 45 ? '#ffffff' : '#334155';
+        } else if (mode === 'success-green') {
+          trackBg = '#dcfce7';
+          fillBg = '#15803d';
+          textColor = pct >= 45 ? '#ffffff' : '#14532d';
+        } else if (mode === 'success-amber' || mode === 'overview') {
+          trackBg = '#fef3c7';
+          fillBg = '#d97706';
+          textColor = pct >= 45 ? '#ffffff' : '#1e293b';
+        } else if (mode === 'danger') {
+          trackBg = '#fee2e2';
+          fillBg = '#991b1b';
+          textColor = pct >= 45 ? '#ffffff' : '#1e293b';
+        } else {
+          // 'auto' para Sucesso / Visão Geral ao vivo
+          if (safeTotal === 0) {
+            trackBg = '#e0f2fe';
+            fillBg = '#0284c7';
+            textColor = '#0f172a';
+          } else if (safeDone === safeTotal && safeTotal > 0) {
+            trackBg = '#dcfce7';
+            fillBg = '#15803d';
+            textColor = '#ffffff';
+          } else if (safeDone === 0) {
+            trackBg = '#e0f2fe';
+            fillBg = '#0284c7';
+            textColor = '#0f172a';
+          } else if (pct < 35) {
+            trackBg = '#fee2e2';
+            fillBg = '#991b1b';
+            textColor = pct >= 45 ? '#ffffff' : '#1e293b';
+          } else {
+            trackBg = '#e0f2fe';
+            fillBg = '#0e7490';
+            textColor = pct >= 45 ? '#ffffff' : '#0f172a';
+          }
+        }
+
+        return `
+          <div class="ops-progress-cell" style="background-color: ${trackBg}; color: ${textColor};">
+            <span style="position: absolute; left: 0; top: 0; bottom: 0; width: ${pct}%; background-color: ${fillBg}; transition: width 0.25s ease;"></span>
+            <span class="ops-progress-label">${safeDone} de ${safeTotal}</span>
+          </div>
+        `;
+      }
+
+      function renderDriverTrackingGrid() {
+        const tbody = document.getElementById('driverTrackingGridBody');
+        if (!tbody) return;
+
+        const allRows = buildDriverTrackingRows();
+        const filteredRows = state.opsFilterDate
+          ? allRows.filter((r) => r.isLiveDriver || r.dateIso === state.opsFilterDate)
+          : allRows;
+
+        const pageSize = 10;
+        const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+        if (state.opsPage > totalPages) state.opsPage = totalPages;
+        if (state.opsPage < 1) state.opsPage = 1;
+
+        const startIdx = (state.opsPage - 1) * pageSize;
+        const pageItems = filteredRows.slice(startIdx, startIdx + pageSize);
+
+        if (pageItems.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="12" class="py-6 text-center text-xs text-slate-400 italic">Nenhum registro encontrado para a data selecionada.</td></tr>`;
+        } else {
+          tbody.innerHTML = pageItems.map((row) => {
+            const departureBadge = row.departureLate
+              ? `<span class="inline-block px-2 py-0.5 rounded-[3px] bg-[#e11d28] text-white font-bold text-[11px]">Em atraso</span>`
+              : `<span class="text-slate-800 font-medium text-[11px]">No prazo</span>`;
+
+            const liveTag = row.isLiveDriver
+              ? `<span class="ml-1.5 inline-block px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold">APP</span>`
+              : '';
+
+            const rowHighlight = row.isLiveDriver ? 'bg-sky-50/40' : 'hover:bg-slate-50/80';
+            const fuelFormatted = `${Number(row.fuelLiters || 0).toFixed(2).replace('.', ',')}L`;
+            const kmFormatted = `${Number(row.kmDriven || 0)}KM`;
+
+            const occCell = renderProgressBarCell(row.occDone, row.occTotal, 'occurrence');
+            const succMode = row.isLiveDriver ? 'auto' : (row.barMode || 'auto');
+            const genMode = row.isLiveDriver
+              ? 'auto'
+              : (row.barMode === 'success-green' ? 'success-green' : (row.barMode === 'danger' ? 'danger' : 'overview'));
+
+            const succCell = renderProgressBarCell(row.succDone, row.succTotal, succMode);
+            const genCell = renderProgressBarCell(row.genDone, row.genTotal, genMode);
+
+            return `
+              <tr class="${rowHighlight}">
+                <td class="ops-grid-td text-center">
+                  <div class="inline-flex items-center justify-center gap-0.5">
+                    <button type="button" data-ops-act="inspect" data-row-id="${row.id}" class="ops-action-icon text-sky-700" title="Selecionar no simulador">📝</button>
+                    <button type="button" data-ops-act="route" data-row-id="${row.id}" class="ops-action-icon text-emerald-700" title="Abrir rota no app">🗺️</button>
+                    <button type="button" data-ops-act="occ" data-row-id="${row.id}" class="ops-action-icon text-amber-700" title="Ocorrências / Pausa">⏸️</button>
+                    <button type="button" data-ops-act="sos" data-row-id="${row.id}" class="ops-action-icon text-rose-700" title="SOS / Defeito">🚨</button>
+                    <button type="button" data-ops-act="meal" data-row-id="${row.id}" class="ops-action-icon text-indigo-700" title="Refeição">🍽️</button>
+                  </div>
+                </td>
+                <td class="ops-grid-td">${departureBadge}</td>
+                <td class="ops-grid-td font-medium text-slate-800 max-w-[165px] truncate" title="${row.routeLabel}">${row.routeLabel}</td>
+                <td class="ops-grid-td font-semibold text-slate-900 max-w-[175px] truncate" title="${row.driverName}">${row.driverName}${liveTag}</td>
+                <td class="ops-grid-td font-mono text-slate-700">${row.vehicle}</td>
+                <td class="ops-grid-td text-slate-700">${row.dateBr}</td>
+                <td class="ops-grid-td text-slate-600">${row.lunchStart || ''}</td>
+                <td class="ops-grid-td text-right font-medium text-slate-800">${kmFormatted}</td>
+                <td class="ops-grid-td text-right font-medium text-slate-700">${fuelFormatted}</td>
+                <td class="ops-grid-td">${occCell}</td>
+                <td class="ops-grid-td">${succCell}</td>
+                <td class="ops-grid-td">${genCell}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        const pageInp = document.getElementById('inputOpsPageNum');
+        const totLbl = document.getElementById('opsTotalPagesLabel');
+        const rangeLbl = document.getElementById('opsRecordsRangeLabel');
+        if (pageInp) pageInp.value = state.opsPage;
+        if (totLbl) totLbl.textContent = `de ${totalPages}`;
+        if (rangeLbl) {
+          if (filteredRows.length === 0) {
+            rangeLbl.textContent = '0 registro(s)';
+          } else {
+            const firstShown = startIdx + 1;
+            const lastShown = Math.min(filteredRows.length, startIdx + pageItems.length);
+            rangeLbl.textContent = `${firstShown} à ${lastShown} de ${filteredRows.length} registro(s)`;
+          }
+        }
+
+        tbody.querySelectorAll('.ops-action-icon').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const act = btn.getAttribute('data-ops-act');
+            const rowId = btn.getAttribute('data-row-id');
+            const targetRow = allRows.find((r) => r.id === rowId);
+
+            if (state.drivers[rowId]) {
+              state.selectedDriverId = rowId;
+              state.facialVerified = true;
+              state.facialConfidence = state.drivers[rowId].conf;
+            }
+            if (targetRow && targetRow.sectorId && state.sectors.some((s) => s.id === targetRow.sectorId)) {
+              state.sector = targetRow.sectorId;
+            }
+            if (targetRow && targetRow.vehicle) {
+              state.plate = targetRow.vehicle;
+            }
+
+            if (act === 'route') goToScreen('rota');
+            else if (act === 'occ') goToScreen('ocorrencias');
+            else if (act === 'sos') goToScreen('sos');
+            else if (act === 'meal') goToScreen('refeicao');
+            else goToScreen('hub');
+
+            showToast(`Motorista ${targetRow ? targetRow.driverName : rowId} carregado no simulador.`, 'info');
+          });
+        });
+      }
+
       function renderWebPanel() {
+        const d = state.drivers[state.selectedDriverId];
+        const sec = getActiveSectorObj();
+        const pts = getCurrentRoutePoints();
+        const donePts = pts.filter((p) => p.status !== 'Pendente').length;
+
+        document.getElementById('kpiRecordsCount').textContent = state.records.length;
+        document.getElementById('kpiPointsSummary').textContent = `${donePts}/${pts.length} pontos concluídos`;
+        document.getElementById('kpiSpotTotal').textContent = state.spotPoints.length;
+
+        const jStatusEl = document.getElementById('kpiJourneyStatus');
+        if (state.routeClosed) {
+          jStatusEl.textContent = 'Encerrada';
+          jStatusEl.className = 'mt-1 text-lg font-extrabold text-slate-700';
+        } else if (state.occurrence.paused) {
+          jStatusEl.textContent = 'Pausada';
+          jStatusEl.className = 'mt-1 text-lg font-extrabold text-amber-600';
+        } else {
+          jStatusEl.textContent = state.journeyStarted ? 'Ativa' : 'Aguardando';
+          jStatusEl.className = 'mt-1 text-lg font-extrabold text-emerald-700';
+        }
+        document.getElementById('kpiPauseCount').textContent = `${state.occurrence.history.length} pausa(s)`;
+
+        document.getElementById('kpiOfflineQueue').textContent = state.syncQueue.length;
+        document.getElementById('kpiNetStateSub').textContent = state.isOnline ? 'Rede online' : 'Modo offline ativo';
+
         document.querySelectorAll('.web-tab-btn').forEach((btn) => {
           const t = btn.getAttribute('data-web-tab');
           btn.className = t === state.webTab
@@ -4010,738 +4412,378 @@ create table if not exists coletapro_events (
             : 'web-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white cursor-pointer transition';
         });
 
-        ['monitor', 'spot', 'sectors'].forEach((panel) => {
-          document.getElementById(`web-panel-${panel}`).classList.toggle('hidden', state.webTab !== panel);
-        });
+        document.getElementById('web-panel-monitor').classList.toggle('hidden', state.webTab !== 'monitor');
+        document.getElementById('web-panel-spot').classList.toggle('hidden', state.webTab !== 'spot');
+        document.getElementById('web-panel-sectors').classList.toggle('hidden', state.webTab !== 'sectors');
 
-        const pts = getCurrentRoutePoints();
-        const donePts = pts.filter((p) => p.status !== 'Pendente').length;
-        document.getElementById('kpiRecordsCount').textContent = state.records.length;
-        document.getElementById('kpiPointsSummary').textContent = `${donePts}/${pts.length} pontos na rota`;
-        document.getElementById('kpiSpotTotal').textContent = state.spotPoints.length;
-
-        const jEl = document.getElementById('kpiJourneyStatus');
-        if (state.occurrence.paused) {
-          jEl.textContent = `Pausada (${state.occurrence.activeReason})`;
-          jEl.className = 'mt-1 text-sm font-extrabold text-amber-600';
-        } else {
-          jEl.textContent = state.journeyStarted ? 'Ativa' : 'Aguardando';
-          jEl.className = 'mt-1 text-lg font-extrabold text-emerald-700';
+        const dateInp = document.getElementById('opsFilterDateInput');
+        if (dateInp && document.activeElement !== dateInp) {
+          dateInp.value = state.opsFilterDate || '';
         }
-        document.getElementById('kpiPauseCount').textContent = `${state.occurrence.history.length} pausa(s)`;
 
-        document.getElementById('kpiOfflineQueue').textContent = state.syncQueue.length;
-        document.getElementById('kpiNetStateSub').textContent = state.isOnline ? 'Rede online' : 'Fila local ativa';
+        document.getElementById('monActiveDriver').textContent = state.facialVerified ? `${d.name} (${d.reg})` : 'Aguardando validação';
+        document.getElementById('monActiveSectorPlate').textContent = `${sec.name} • ${state.plate}`;
 
-        const d = ensureValidDriverSelection();
-        const sec = getActiveSectorObj();
-        document.getElementById('monActiveDriver').textContent = state.facialVerified ? `${d.name} (${d.conf})` : 'Aguardando biometria';
-        document.getElementById('monActiveSectorPlate').textContent = state.journeyStarted ? `${sec.name} • ${state.plate}` : 'Jornada não iniciada';
+        const dispActive = state.displacement.running
+          ? `${state.displacement.pointName} (em andamento)`
+          : (state.displacement.durationStr ? `${state.displacement.pointName}: ${state.displacement.durationStr}` : 'Sem deslocamento');
+        document.getElementById('monDisplacementInfo').textContent = dispActive;
 
-        const dispText = state.displacement.durationStr ? `${state.displacement.durationStr} (${state.displacement.pointName || 'Ponto'})` : 'Nenhum';
-        document.getElementById('monDisplacementInfo').textContent = `Desloc.: ${dispText}`;
         document.getElementById('monPauseInfo').textContent = state.occurrence.paused
-          ? `PAUSADA: ${state.occurrence.activeReason}`
-          : `Pausas hoje: ${state.occurrence.history.length}`;
+          ? `PAUSADA (${state.occurrence.activeReason})`
+          : `${state.occurrence.history.length} pausa(s)`;
 
-        document.getElementById('monSosSummary').textContent = `SOS: ${state.sos.status}${state.sos.gridCell ? ` (${state.sos.gridCell})` : ''}`;
-        document.getElementById('monMealSummary').textContent = `Refeição: ${state.meal.status} (${computeMealDuration()})`;
+        document.getElementById('monSosSummary').textContent = `${state.sos.status}${state.sos.gridCell ? ` • ${state.sos.gridCell}` : ''}`;
+        document.getElementById('monMealSummary').textContent = `${state.meal.status} (${computeMealDuration()})`;
         document.getElementById('monQueueCount').textContent = `${state.syncQueue.length} pendente(s)`;
 
-        renderRecordsTable();
-        renderSupabaseUi();
-        renderSpotTab();
-        renderSectorsTab();
-      }
+        renderDriverTrackingGrid();
 
-      function renderRecordsTable() {
         const tbody = document.getElementById('recordsTableBody');
-        document.getElementById('recordsCounterBadge').textContent = `${state.records.length} ${state.records.length === 1 ? 'registro' : 'registros'}`;
+        document.getElementById('recordsCounterBadge').textContent = `${state.records.length} registro(s)`;
 
         if (state.records.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 italic">Nenhum apontamento registrado ainda.</td></tr>`;
-          return;
-        }
+          tbody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-slate-400 italic">Nenhum apontamento registrado ainda.</td></tr>`;
+        } else {
+          tbody.innerHTML = state.records.map((r) => {
+            const stBadge = r.status === 'Coletado'
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Coletado</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Não Coletado</span>`;
 
-        tbody.innerHTML = state.records.map((r) => {
-          const isCol = r.status === 'Coletado';
-          const stBadge = isCol
-            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Coletado</span>`
-            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Não Coletado</span>`;
+            const spotTag = r.isSpot
+              ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-amber-400 text-slate-950">⚡ SPOT</span>`
+              : '';
 
-          const spotBadge = r.isSpot
-            ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-amber-400 text-slate-950">⚡ SPOT</span>`
-            : '';
+            const detail = r.status === 'Coletado'
+              ? `${r.waste}${r.flagged ? ' <span class="text-rose-700 font-bold">(Divergente)</span>' : ''}`
+              : `<span class="text-rose-700 font-semibold">${r.reason}</span>`;
 
-          const mainText = isCol
-            ? `<span class="font-bold text-slate-800">${r.waste}</span>${r.flagged ? ' <span class="text-[10px] font-bold text-amber-700">(Divergente)</span>' : ''}`
-            : `<span class="font-bold text-rose-700">${r.reason}</span>`;
+            const photosTxt = [r.photoBefore ? 'Antes' : null, r.photoAfter ? 'Depois' : null].filter(Boolean).join('+') || 'Sem foto';
+            const qtyOrEvid = r.status === 'Coletado'
+              ? `<strong>${r.quantity} ${r.unit}</strong> • <span class="text-slate-500">${photosTxt}</span>`
+              : `<span class="text-slate-600 font-semibold">${photosTxt}</span>`;
 
-          const metaParts = [];
-          if (isCol) metaParts.push(`<strong>${r.quantity} ${r.unit}</strong>`);
-          if (r.displacementStr) metaParts.push(`Desloc: ${r.displacementStr}`);
-          if (r.photoBefore) metaParts.push(`Antes: ${r.photoBefore}`);
-          if (r.photoAfter) metaParts.push(`Depois: ${r.photoAfter}`);
+            const syncBadge = r.synced
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Sincronizado</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">Na Fila</span>`;
 
-          const syncPill = r.synced
-            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Sincronizado</span>`
-            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Fila Offline</span>`;
-
-          return `
-            <tr class="${r.isSpot ? 'bg-amber-50/45' : 'hover:bg-slate-50'}">
-              <td class="py-2.5 pr-3">
-                <div class="font-bold text-slate-900">${r.pointName}${spotBadge}</div>
-                <div class="text-[10px] text-slate-500">${r.sectorName}</div>
-              </td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${stBadge}</td>
-              <td class="py-2.5 px-3">${mainText}</td>
-              <td class="py-2.5 px-3 text-[11px] text-slate-700">${metaParts.join(' • ') || '—'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap text-slate-600 font-semibold">${r.time}</td>
-              <td class="py-2.5 pl-3 whitespace-nowrap">${syncPill}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      function renderSpotTab() {
-        const spotSecSel = document.getElementById('spotSectorSelect');
-        const prevSec = spotSecSel.value || state.sector;
-        spotSecSel.innerHTML = state.sectors.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
-        const activeSectorId = state.sectors.some((s) => s.id === prevSec) ? prevSec : state.sector;
-        spotSecSel.value = activeSectorId;
-
-        const btnReg = document.getElementById('btnSpotModeRegistered');
-        const btnFree = document.getElementById('btnSpotModeFreeAddress');
-        const regWrap = document.getElementById('spotRegisteredPointWrap');
-        const freeNameWrap = document.getElementById('spotFreeNameWrap');
-        const addrLabel = document.getElementById('spotAddressLabel');
-        const nameInp = document.getElementById('spotPointName');
-        const addrInp = document.getElementById('spotPointAddress');
-
-        const isFree = state.spotMode === 'FREE_ADDRESS';
-        if (btnReg && btnFree) {
-          btnReg.className = !isFree
-            ? 'py-2 px-3 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 cursor-pointer transition'
-            : 'py-2 px-3 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer transition';
-          btnFree.className = isFree
-            ? 'py-2 px-3 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 cursor-pointer transition'
-            : 'py-2 px-3 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer transition';
-        }
-
-        if (regWrap) regWrap.classList.toggle('hidden', isFree);
-        if (freeNameWrap) freeNameWrap.classList.toggle('hidden', !isFree);
-
-        if (addrLabel) {
-          addrLabel.textContent = isFree ? 'Endereço do Local Livre *' : 'Endereço / Referência *';
-        }
-        if (addrInp) {
-          addrInp.placeholder = isFree
-            ? 'Digite apenas o endereço (Ex: Av. Juscelino Kubitschek, 1200)'
-            : 'Ex: Rua das Araucárias, 450 - CIC';
-        }
-        if (nameInp) {
-          nameInp.placeholder = isFree
-            ? 'Ex: Descarga Avulsa (opcional — se vazio usa o endereço)'
-            : 'Nome do Ponto / Cliente';
-        }
-
-        const ptSel = document.getElementById('spotRegisteredPointSelect');
-        if (ptSel) {
-          const allPts = getAllRegisteredPointsForSector(activeSectorId);
-          const prevPtId = ptSel.value;
-          if (allPts.length === 0) {
-            ptSel.innerHTML = `<option value="">Nenhum ponto cadastrado no setor</option>`;
-          } else {
-            ptSel.innerHTML = allPts.map((p) => `<option value="${p.id}">${p.name} (${p.address})</option>`).join('');
-            ptSel.value = allPts.some((p) => p.id === prevPtId) ? prevPtId : allPts[0].id;
-            if (!isFree && document.activeElement !== nameInp && document.activeElement !== addrInp) {
-              const chosen = allPts.find((p) => p.id === ptSel.value) || allPts[0];
-              if (chosen && !addrInp.value) {
-                nameInp.value = chosen.name || '';
-                addrInp.value = chosen.address || '';
-              }
-            }
-          }
-        }
-
-        const box = document.getElementById('spotWasteCheckboxes');
-        if (!box.dataset.initialized) {
-          box.innerHTML = WASTE_TYPES.map((w, idx) => `
-            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer">
-              <input type="checkbox" value="${w}" ${idx < 3 ? 'checked' : ''} class="spot-waste-chk rounded text-amber-600" />
-              <span>${w}</span>
-            </label>
-          `).join('');
-          box.dataset.initialized = '1';
-        }
-      }
-
-      function renderSectorsTab() {
-        const secSel = document.getElementById('selectSectorConfig');
-        secSel.innerHTML = state.sectors.map((s) => `<option value="${s.id}">${s.name} [${s.mode}]</option>`).join('');
-        if (!state.sectors.some((s) => s.id === state.configSectorId)) {
-          state.configSectorId = state.sectors[0].id;
-        }
-        secSel.value = state.configSectorId;
-
-        const sec = state.sectors.find((s) => s.id === state.configSectorId) || state.sectors[0];
-        document.getElementById('badgeSectorModeConfig').textContent = `Modo: ${sec.mode}`;
-
-        const renameDrawer = document.getElementById('renameSectorDrawer');
-        const editInp = document.getElementById('editSectorNameInput');
-        if (renameDrawer) {
-          renameDrawer.classList.toggle('hidden', !state.renameSectorDrawerOpen);
-          if (state.renameSectorDrawerOpen && editInp && document.activeElement !== editInp) {
-            editInp.value = sec.name;
-          }
-        }
-        const btnDelSec = document.getElementById('btnDeleteCurrentSector');
-        if (btnDelSec) {
-          btnDelSec.disabled = state.sectors.length <= 1;
-          btnDelSec.classList.toggle('opacity-45', state.sectors.length <= 1);
-          btnDelSec.classList.toggle('cursor-not-allowed', state.sectors.length <= 1);
-        }
-
-        const progBox = document.getElementById('configProgControls');
-        const autoBox = document.getElementById('configAutoControls');
-
-        const newPtBox = document.getElementById('newPointWasteCheckboxes');
-        if (newPtBox && !newPtBox.dataset.initialized) {
-          newPtBox.innerHTML = WASTE_TYPES.map((w, i) => `
-            <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-300 bg-white text-[10px] font-semibold text-slate-800 cursor-pointer">
-              <input type="checkbox" value="${w}" ${i < 2 ? 'checked' : ''} class="new-pt-waste-chk rounded text-sky-700" />
-              <span>${w}</span>
-            </label>
-          `).join('');
-          newPtBox.dataset.initialized = '1';
-        }
-
-        const drawer = document.getElementById('newPointFormDrawer');
-        if (drawer) {
-          drawer.classList.toggle('hidden', !state.pointDrawerOpen);
-        }
-
-        if (sec.mode === 'PROGRAMACAO') {
-          progBox.classList.remove('hidden');
-          autoBox.classList.add('hidden');
-
-          document.querySelectorAll('.sched-day-tab').forEach((btn) => {
-            const wd = btn.getAttribute('data-weekday');
-            btn.classList.toggle('is-active', wd === state.scheduleGridWeekday);
-          });
-
-          document.querySelectorAll('.sched-week-tab').forEach((btn) => {
-            const ord = parseInt(btn.getAttribute('data-week-ord'), 10);
-            btn.classList.toggle('is-active', ord === state.scheduleGridWeekOrd);
-            btn.textContent = `${ord}º ${state.scheduleGridWeekday}`;
-          });
-
-          const activeSched = getConfigScheduleObj(sec);
-          const slotLabel = activeSched ? activeSched.title : `${state.scheduleGridWeekOrd}º ${state.scheduleGridWeekday}`;
-          document.getElementById('activeSlotSummaryLabel').textContent = slotLabel;
-
-          const points = activeSched ? activeSched.points : [];
-          const pageSize = 8;
-          const totalPages = Math.max(1, Math.ceil(points.length / pageSize));
-          if (state.scheduleGridPage > totalPages) state.scheduleGridPage = totalPages;
-          if (state.scheduleGridPage < 1) state.scheduleGridPage = 1;
-
-          const startIdx = (state.scheduleGridPage - 1) * pageSize;
-          const pageItems = points.slice(startIdx, startIdx + pageSize);
-
-          const tbody = document.getElementById('scheduleGridTableBody');
-          if (pageItems.length === 0) {
-            tbody.innerHTML = `
-              <tr>
-                <td colspan="8" class="py-5 px-3 text-center text-slate-500">
-                  Nenhum ponto cadastrado em <strong>${slotLabel}</strong>. Clique em <strong>Cadastrar Ponto</strong> para adicionar.
+            return `
+              <tr class="${r.isSpot ? 'bg-amber-50/45' : ''}">
+                <td class="py-2.5 pr-3">
+                  <div class="font-bold text-slate-900">${r.pointName}${spotTag}</div>
+                  <div class="text-[10px] text-slate-500">${r.sectorName}${r.displacementStr ? ` • Desloc: ${r.displacementStr}` : ''}</div>
                 </td>
+                <td class="py-2.5 px-3">${stBadge}</td>
+                <td class="py-2.5 px-3">${detail}</td>
+                <td class="py-2.5 px-3">${qtyOrEvid}</td>
+                <td class="py-2.5 px-3 text-slate-500 font-mono text-[11px]">${r.time}</td>
+                <td class="py-2.5 pl-3">${syncBadge}</td>
               </tr>
             `;
-          } else {
-            tbody.innerHTML = pageItems.map((pt, idxOnPage) => {
-              const globalIdx = startIdx + idxOnPage;
-              const wasteChips = WASTE_TYPES.map((w) => {
-                const allowed = pt.allowedWastes.includes(w);
-                return `
-                  <button
-                    type="button"
-                    data-pt-idx="${globalIdx}"
-                    data-waste-name="${w}"
-                    class="toggle-pt-waste-btn px-1.5 py-0.5 rounded text-[10px] font-bold border cursor-pointer transition ${
-                      allowed
-                        ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
-                        : 'bg-slate-100 text-slate-400 border-slate-200 line-through'
-                    }"
-                    title="Alternar resíduo permitido"
-                  >
-                    ${allowed ? '✓ ' : '+ '}${w}
-                  </button>
-                `;
-              }).join('');
-
-              return `
-                <tr class="hover:bg-sky-50/40">
-                  <td class="py-1.5 px-2 border-r border-slate-200 text-center whitespace-nowrap">
-                    <button type="button" data-pt-idx="${globalIdx}" class="move-pt-up-btn px-1 text-slate-600 hover:text-sky-800 font-bold cursor-pointer" title="Subir">↑</button>
-                    <button type="button" data-pt-idx="${globalIdx}" class="move-pt-down-btn px-1 text-slate-600 hover:text-sky-800 font-bold cursor-pointer" title="Descer">↓</button>
-                    <button type="button" data-pt-idx="${globalIdx}" class="delete-pt-btn px-1 text-rose-600 hover:text-rose-800 font-bold cursor-pointer" title="Excluir ponto">✕</button>
-                  </td>
-                  <td class="py-1.5 px-2 border-r border-slate-200 font-mono text-slate-700 whitespace-nowrap">${pt.clientCode || '—'}</td>
-                  <td class="py-1.5 px-2 border-r border-slate-200 font-mono text-slate-700 whitespace-nowrap">${pt.officialCode || '—'}</td>
-                  <td class="py-1.5 px-2 border-r border-slate-200 font-bold text-slate-900">${pt.name}</td>
-                  <td class="py-1.5 px-2 border-r border-slate-200 text-slate-700">${pt.address}</td>
-                  <td class="py-1.5 px-2 border-r border-slate-200">
-                    <div class="flex flex-wrap gap-1">${wasteChips}</div>
-                  </td>
-                  <td class="py-1.5 px-2 border-r border-slate-200 text-center whitespace-nowrap">
-                    <button type="button" data-pt-idx="${globalIdx}" class="toggle-active-route-btn px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
-                      pt.activeRoute ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
-                    }">${pt.activeRoute ? 'Sim' : 'Não'}</button>
-                  </td>
-                  <td class="py-1.5 px-2 text-center whitespace-nowrap">
-                    <button type="button" data-pt-idx="${globalIdx}" class="toggle-active-gen-btn px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
-                      pt.activeGenerator ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
-                    }">${pt.activeGenerator ? 'Sim' : 'Não'}</button>
-                  </td>
-                </tr>
-              `;
-            }).join('');
-          }
-
-          document.getElementById('inputGridPageNum').value = state.scheduleGridPage;
-          document.getElementById('gridTotalPagesLabel').textContent = `de ${totalPages}`;
-          const firstShown = points.length === 0 ? 0 : startIdx + 1;
-          const lastShown = Math.min(points.length, startIdx + pageItems.length);
-          document.getElementById('gridRecordsRangeLabel').textContent =
-            points.length === 0 ? '0 registro(s)' : `${firstShown} à ${lastShown} de ${points.length} registro(s)`;
-
-          bindGridRowActions(points);
-        } else {
-          progBox.classList.add('hidden');
-          autoBox.classList.remove('hidden');
-
-          const autoContainer = document.getElementById('autoPointsListBox');
-          if (!sec.points || sec.points.length === 0) {
-            autoContainer.innerHTML = `<div class="rounded-lg border border-dashed border-slate-300 p-3 text-xs text-slate-500 text-center">Nenhum ponto de autonomia cadastrado.</div>`;
-          } else {
-            autoContainer.innerHTML = sec.points.map((pt, idx) => `
-              <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div class="text-xs font-extrabold text-slate-900">${pt.name} <span class="text-[10px] font-normal text-slate-500">(${pt.clientCode || pt.id})</span></div>
-                  <div class="text-[11px] text-slate-600">${pt.address} • Resíduos: ${pt.allowedWastes.join(', ')}</div>
-                </div>
-                <button type="button" data-pt-idx="${idx}" class="delete-auto-pt-btn px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer">
-                  Remover
-                </button>
-              </div>
-            `).join('');
-
-            autoContainer.querySelectorAll('.delete-auto-pt-btn').forEach((btn) => {
-              btn.addEventListener('click', () => {
-                const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
-                sec.points.splice(idx, 1);
-                renderAll();
-              });
-            });
-          }
+          }).join('');
         }
+
+        renderSpotTab();
+        renderSectorsTab();
+        renderSupabaseCard();
       }
 
-      function bindGridRowActions(pointsList) {
-        const tbody = document.getElementById('scheduleGridTableBody');
-        tbody.querySelectorAll('.toggle-pt-waste-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
-            const wName = btn.getAttribute('data-waste-name');
-            const pointObj = pointsList[idx];
-            if (!pointObj) return;
-            if (pointObj.allowedWastes.includes(wName)) {
-              if (pointObj.allowedWastes.length > 1) {
-                pointObj.allowedWastes = pointObj.allowedWastes.filter((item) => item !== wName);
-              } else {
-                showToast('Mantenha ao menos 1 resíduo permitido no ponto.', 'warning');
-              }
-            } else {
-              pointObj.allowedWastes.push(wName);
-            }
-            renderAll();
-          });
-        });
-
-        tbody.querySelectorAll('.toggle-active-route-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
-            if (pointsList[idx]) {
-              pointsList[idx].activeRoute = !pointsList[idx].activeRoute;
-              renderAll();
-            }
-          });
-        });
-
-        tbody.querySelectorAll('.toggle-active-gen-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
-            if (pointsList[idx]) {
-              pointsList[idx].activeGenerator = !pointsList[idx].activeGenerator;
-              renderAll();
-            }
-          });
-        });
-
-        tbody.querySelectorAll('.move-pt-up-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
-            if (idx > 0) {
-              const temp = pointsList[idx - 1];
-              pointsList[idx - 1] = pointsList[idx];
-              pointsList[idx] = temp;
-              renderAll();
-            }
-          });
-        });
-
-        tbody.querySelectorAll('.move-pt-down-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
-            if (idx < pointsList.length - 1) {
-              const temp = pointsList[idx + 1];
-              pointsList[idx + 1] = pointsList[idx];
-              pointsList[idx] = temp;
-              renderAll();
-            }
-          });
-        });
-
-        tbody.querySelectorAll('.delete-pt-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const idx = parseInt(btn.getAttribute('data-pt-idx'), 10);
-            pointsList.splice(idx, 1);
-            renderAll();
-            showToast('Ponto removido da programação.', 'info');
-          });
-        });
-      }
-
-      // =========================================================================
-      // INTEGRAÇÃO COM BANCO DE DADOS SUPABASE (REST + LOCAL CACHE / FILA OFFLINE)
-      // =========================================================================
-      const SUPABASE_CFG_STORAGE_KEY = 'coletapro_supabase_cfg_v1';
+      const SUPABASE_STORAGE_KEY = 'coletapro_supabase_cfg_v1';
 
       function loadSavedSupabaseConfig() {
         try {
-          const raw = localStorage.getItem(SUPABASE_CFG_STORAGE_KEY);
+          const raw = localStorage.getItem(SUPABASE_STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             return {
-              url: String(parsed.url || '').trim().replace(/\/+$/, ''),
+              url: String(parsed.url || '').trim(),
               anonKey: String(parsed.anonKey || '').trim(),
               autoSync: parsed.autoSync !== undefined ? Boolean(parsed.autoSync) : true,
               lastSyncAt: parsed.lastSyncAt || null,
               lastError: null
             };
           }
-        } catch (e) {}
-        return {
-          url: '',
-          anonKey: '',
-          autoSync: true,
-          lastSyncAt: null,
-          lastError: null
-        };
+        } catch (err) {}
+        return { url: '', anonKey: '', autoSync: true, lastSyncAt: null, lastError: null };
       }
 
-      function persistSupabaseConfig() {
+      function saveSupabaseConfigToStorage() {
         try {
-          localStorage.setItem(SUPABASE_CFG_STORAGE_KEY, JSON.stringify({
+          localStorage.setItem(SUPABASE_STORAGE_KEY, JSON.stringify({
             url: state.supabase.url,
             anonKey: state.supabase.anonKey,
             autoSync: state.supabase.autoSync,
             lastSyncAt: state.supabase.lastSyncAt
           }));
-        } catch (e) {}
+        } catch (err) {}
       }
 
       function isSupabaseConfigured() {
-        return Boolean(
-          state.supabase &&
-          state.supabase.url &&
-          /^https?:\/\//i.test(state.supabase.url) &&
-          state.supabase.anonKey
-        );
+        return Boolean(state.supabase && state.supabase.url && state.supabase.anonKey);
       }
 
-      function supabaseHeaders() {
+      function getSupabaseBaseHeaders() {
+        const key = state.supabase.anonKey.trim();
         return {
           'Content-Type': 'application/json',
-          'apikey': state.supabase.anonKey,
-          'Authorization': `Bearer ${state.supabase.anonKey}`,
-          'Prefer': 'resolution=merge-duplicates,return=representation'
+          'apikey': key,
+          'Authorization': `Bearer ${key}`,
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
         };
       }
 
-      async function sbUpsert(table, rows, onConflict = 'id') {
-        if (!isSupabaseConfigured()) {
-          return { ok: false, skipped: true, error: 'Supabase não configurado' };
-        }
-        if (!state.isOnline) {
-          return { ok: false, offline: true, error: 'Sem conexão (modo Offline)' };
-        }
-        const payload = Array.isArray(rows) ? rows : [rows];
-        if (payload.length === 0) return { ok: true, count: 0 };
-
-        const endpoint = `${state.supabase.url}/rest/v1/${encodeURIComponent(table)}?on_conflict=${encodeURIComponent(onConflict)}`;
-        const resp = await fetch(endpoint, {
-          method: 'POST',
-          headers: supabaseHeaders(),
-          body: JSON.stringify(payload)
-        });
-
-        if (!resp.ok) {
-          const errTxt = await resp.text().catch(() => resp.statusText);
-          throw new Error(`[${table}] HTTP ${resp.status}: ${errTxt}`);
-        }
-        const data = await resp.json().catch(() => []);
-        return { ok: true, data };
+      function getSupabaseRestUrl(table, query = '') {
+        const cleanUrl = state.supabase.url.trim().replace(/\/+$/, '');
+        return `${cleanUrl}/rest/v1/${table}${query}`;
       }
 
-      async function sbSelect(table, queryString = 'select=*') {
-        if (!isSupabaseConfigured()) {
-          return { ok: false, skipped: true, data: [] };
+      async function sbUpsertRows(table, rows, onConflict = 'id') {
+        if (!Array.isArray(rows) || rows.length === 0) return;
+        const endpoint = getSupabaseRestUrl(table, onConflict ? `?on_conflict=${encodeURIComponent(onConflict)}` : '');
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: getSupabaseBaseHeaders(),
+          body: JSON.stringify(rows)
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`Tabela ${table} (${res.status}): ${errText || res.statusText}`);
         }
-        if (!state.isOnline) {
-          return { ok: false, offline: true, data: [] };
-        }
-        const endpoint = `${state.supabase.url}/rest/v1/${encodeURIComponent(table)}?${queryString}`;
-        const resp = await fetch(endpoint, {
+      }
+
+      async function sbSelectRows(table, query = '?select=*') {
+        const endpoint = getSupabaseRestUrl(table, query);
+        const res = await fetch(endpoint, {
           method: 'GET',
           headers: {
-            'apikey': state.supabase.anonKey,
-            'Authorization': `Bearer ${state.supabase.anonKey}`
+            'apikey': state.supabase.anonKey.trim(),
+            'Authorization': `Bearer ${state.supabase.anonKey.trim()}`
           }
         });
-        if (!resp.ok) {
-          const errTxt = await resp.text().catch(() => resp.statusText);
-          throw new Error(`[${table}] HTTP ${resp.status}: ${errTxt}`);
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`Tabela ${table} (${res.status}): ${errText || res.statusText}`);
         }
-        const data = await resp.json().catch(() => []);
-        return { ok: true, data };
+        return await res.json();
       }
 
       async function sbDeleteById(table, id) {
-        if (!isSupabaseConfigured() || !state.isOnline || !id) return { ok: false };
-        const endpoint = `${state.supabase.url}/rest/v1/${encodeURIComponent(table)}?id=eq.${encodeURIComponent(id)}`;
-        const resp = await fetch(endpoint, {
+        const endpoint = getSupabaseRestUrl(table, `?id=eq.${encodeURIComponent(id)}`);
+        const res = await fetch(endpoint, {
           method: 'DELETE',
           headers: {
-            'apikey': state.supabase.anonKey,
-            'Authorization': `Bearer ${state.supabase.anonKey}`
+            'apikey': state.supabase.anonKey.trim(),
+            'Authorization': `Bearer ${state.supabase.anonKey.trim()}`
           }
         });
-        return { ok: resp.ok };
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`Excluir ${table} (${res.status}): ${errText || res.statusText}`);
+        }
       }
 
-      function serializeDriversForSupabase() {
-        return Object.values(state.drivers || {}).map((d) => ({
-          id: d.id,
-          name: d.name,
-          initials: d.initials,
-          reg: d.reg,
-          conf: d.conf,
-          updated_at: new Date().toISOString()
-        }));
+      function readSupabaseInputsIntoState() {
+        const urlEl = document.getElementById('sbProjectUrlInput');
+        const keyEl = document.getElementById('sbAnonKeyInput');
+        const autoEl = document.getElementById('sbAutoSyncChk');
+        if (urlEl) state.supabase.url = urlEl.value.trim();
+        if (keyEl) state.supabase.anonKey = keyEl.value.trim();
+        if (autoEl) state.supabase.autoSync = Boolean(autoEl.checked);
+        saveSupabaseConfigToStorage();
       }
 
-      function serializeSectorsForSupabase() {
-        return (state.sectors || []).map((s) => ({
-          id: s.id,
-          name: s.name,
-          mode: s.mode,
-          schedules: s.schedules || [],
-          points: s.points || [],
-          updated_at: new Date().toISOString()
-        }));
+      async function testSupabaseConnection() {
+        readSupabaseInputsIntoState();
+        if (!isSupabaseConfigured()) {
+          state.supabase.lastError = 'Preencha Project URL e Anon / Publishable Key.';
+          renderSupabaseCard();
+          showToast('Informe a URL do projeto e a chave Anon do Supabase.', 'error');
+          return;
+        }
+        if (!state.isOnline) {
+          showToast('Simulador está em modo OFFLINE. Ative Online para testar o Supabase.', 'warning');
+          return;
+        }
+        try {
+          state.supabase.lastError = null;
+          await sbSelectRows('coletapro_sectors', '?select=id&limit=1');
+          state.supabase.lastSyncAt = nowHMS();
+          saveSupabaseConfigToStorage();
+          renderSupabaseCard();
+          showToast('Conexão com o banco Supabase validada com sucesso!', 'success');
+        } catch (err) {
+          state.supabase.lastError = err.message;
+          renderSupabaseCard();
+          showToast(`Falha na conexão Supabase: ${err.message}`, 'error');
+        }
       }
 
-      function serializeSpotPointsForSupabase() {
-        return (state.spotPoints || []).map((sp) => ({
-          id: sp.id,
-          name: sp.name,
-          address: sp.address,
-          window: sp.window || '',
-          sector_id: sp.sectorId || null,
-          priority_note: sp.priorityNote || '',
-          allowed_wastes: sp.allowedWastes || [],
-          block_restricted: Boolean(sp.blockRestricted),
-          status: sp.status || 'Pendente',
-          payload: sp,
-          updated_at: new Date().toISOString()
-        }));
-      }
-
-      function serializeRecordsForSupabase() {
-        return (state.records || []).map((r) => ({
-          id: r.id,
-          driver_id: state.selectedDriverId,
-          sector_name: r.sectorName || '',
-          plate: state.plate || '',
-          point_name: r.pointName || '',
-          is_spot: Boolean(r.isSpot),
-          status: r.status || '',
-          waste: r.waste || null,
-          quantity: r.quantity !== undefined && r.quantity !== null ? r.quantity : null,
-          unit: r.unit || null,
-          reason: r.reason || null,
-          flagged: Boolean(r.flagged),
-          displacement_str: r.displacementStr || null,
-          photo_before: r.photoBefore || null,
-          photo_after: r.photoAfter || null,
-          note: r.note || '',
-          recorded_time: r.time || nowHM(),
-          payload: r,
-          updated_at: new Date().toISOString()
-        }));
-      }
-
-      function serializeJourneyForSupabase() {
-        const d = ensureValidDriverSelection();
+      function buildCurrentJourneySnapshot() {
+        const driver = ensureValidDriverSelection();
         const sec = getActiveSectorObj();
-        const journeyId = `JRN-${d.id}-${state.plate || 'SEM-PLACA'}`;
         return {
-          id: journeyId,
-          driver_id: d.id,
-          driver_name: d.name,
-          sector_id: sec ? sec.id : null,
-          sector_name: sec ? sec.name : '',
-          plate: state.plate || '',
+          id: `JRN-${driver.id}-${sec.id}`,
+          driver_id: driver.id,
+          driver_name: driver.name,
+          sector_id: sec.id,
+          sector_name: sec.name,
+          plate: state.plate,
           odo_start: state.odoStart,
           odo_end: state.odoEnd,
-          journey_started: Boolean(state.journeyStarted),
-          route_closed: Boolean(state.routeClosed),
-          closed_protocol: state.closedProtocol || null,
-          paused: Boolean(state.occurrence && state.occurrence.paused),
-          pause_reason: (state.occurrence && state.occurrence.activeReason) || '',
-          sos_status: (state.sos && state.sos.status) || 'Normal',
-          meal_status: (state.meal && state.meal.status) || 'Não iniciada',
+          journey_started: state.journeyStarted,
+          route_closed: state.routeClosed,
+          closed_protocol: state.closedProtocol,
+          paused: state.occurrence.paused,
+          pause_reason: state.occurrence.activeReason || null,
+          sos_status: state.sos.status,
+          meal_status: state.meal.status,
           payload: {
-            displacement: state.displacement,
+            scheduleId: state.scheduleId,
+            facialVerified: state.facialVerified,
+            facialConfidence: state.facialConfidence,
             occurrence: state.occurrence,
             sos: state.sos,
             meal: state.meal,
-            scheduleId: state.scheduleId
+            displacement: state.displacement
           },
           updated_at: new Date().toISOString()
         };
       }
 
-      function serializePendingEventsForSupabase() {
-        if (!Array.isArray(state.eventQueue) || state.eventQueue.length === 0) return [];
-        return state.eventQueue.map((ev) => ({
-          id: ev.id,
-          journey_id: ev.journey_id || null,
-          driver_id: ev.driver_id || null,
-          driver_name: ev.driver_name || null,
-          sector_id: ev.sector_id || null,
-          sector_name: ev.sector_name || null,
-          plate: ev.plate || null,
-          event_type: ev.event_type,
-          point_id: ev.point_id || null,
-          point_name: ev.point_name || null,
-          is_spot: Boolean(ev.is_spot),
-          odometer: ev.odometer !== undefined && ev.odometer !== null ? ev.odometer : null,
-          recorded_at: ev.recorded_at || new Date().toISOString(),
-          details: ev.details || {}
-        }));
-      }
-
-      let sbSyncInFlight = false;
-      async function pushStateToSupabase(reasonLabel = 'Atualização', clearOfflineQueueOnSuccess = false) {
+      async function pushStateToSupabase(reasonLabel = 'Sincronização', showFeedback = true) {
+        readSupabaseInputsIntoState();
         if (!isSupabaseConfigured()) {
-          state.supabase.lastError = null;
-          renderSupabaseUi();
+          if (showFeedback) showToast('Configure Project URL e Anon Key do Supabase primeiro.', 'warning');
           return false;
         }
         if (!state.isOnline) {
-          state.supabase.lastError = 'Modo Offline ativo: dados mantidos na fila local.';
-          renderSupabaseUi();
+          if (showFeedback) showToast('Modo OFFLINE: dados permanecem na fila local até ficar Online.', 'warning');
           return false;
         }
-        if (sbSyncInFlight) return false;
-        sbSyncInFlight = true;
-        state.supabase.lastError = null;
-        renderSupabaseUi();
+
+        const nowIso = new Date().toISOString();
+        const driver = ensureValidDriverSelection();
+        const sec = getActiveSectorObj();
+
+        const driversRows = Object.values(state.drivers).map((d) => ({
+          id: d.id,
+          name: d.name,
+          initials: d.initials,
+          reg: d.reg,
+          conf: d.conf,
+          updated_at: nowIso
+        }));
+
+        const sectorsRows = state.sectors.map((s) => ({
+          id: s.id,
+          name: s.name,
+          mode: s.mode,
+          schedules: s.schedules || [],
+          points: s.points || [],
+          updated_at: nowIso
+        }));
+
+        const spotRows = state.spotPoints.map((sp) => ({
+          id: sp.id,
+          name: sp.name,
+          address: sp.address,
+          window: sp.window || '',
+          sector_id: sp.sectorId || sec.id,
+          priority_note: sp.priorityNote || '',
+          allowed_wastes: sp.allowedWastes || [],
+          block_restricted: Boolean(sp.blockRestricted),
+          status: sp.status || 'Pendente',
+          payload: sp,
+          updated_at: nowIso
+        }));
+
+        const recordsRows = state.records.map((r) => ({
+          id: r.id,
+          driver_id: driver.id,
+          sector_name: r.sectorName || sec.name,
+          plate: state.plate,
+          point_name: r.pointName,
+          is_spot: Boolean(r.isSpot),
+          status: r.status,
+          waste: r.waste,
+          quantity: r.quantity,
+          unit: r.unit,
+          reason: r.reason,
+          flagged: Boolean(r.flagged),
+          displacement_str: r.displacementStr,
+          photo_before: r.photoBefore,
+          photo_after: r.photoAfter,
+          note: r.note || '',
+          recorded_time: r.time || nowHM(),
+          payload: r,
+          updated_at: nowIso
+        }));
+
+        const journeyRow = buildCurrentJourneySnapshot();
 
         try {
-          const ops = [
-            sbUpsert('coletapro_drivers', serializeDriversForSupabase()),
-            sbUpsert('coletapro_sectors', serializeSectorsForSupabase()),
-            sbUpsert('coletapro_journeys', [serializeJourneyForSupabase()])
-          ];
-
-          const spotRows = serializeSpotPointsForSupabase();
-          if (spotRows.length > 0) ops.push(sbUpsert('coletapro_spot_points', spotRows));
-
-          const recRows = serializeRecordsForSupabase();
-          if (recRows.length > 0) ops.push(sbUpsert('coletapro_records', recRows));
-
-          const evRows = serializePendingEventsForSupabase();
-          if (evRows.length > 0) ops.push(sbUpsert('coletapro_events', evRows));
-
-          await Promise.all(ops);
-
-          state.eventQueue = [];
-          if (clearOfflineQueueOnSuccess && state.syncQueue.length > 0) {
-            state.records.forEach((r) => { r.synced = true; });
-            state.syncQueue = [];
-          }
-
-          state.supabase.lastSyncAt = nowHMS();
           state.supabase.lastError = null;
-          persistSupabaseConfig();
+          await sbUpsertRows('coletapro_drivers', driversRows, 'id');
+          await sbUpsertRows('coletapro_sectors', sectorsRows, 'id');
+          if (spotRows.length > 0) {
+            await sbUpsertRows('coletapro_spot_points', spotRows, 'id');
+          }
+          if (recordsRows.length > 0) {
+            await sbUpsertRows('coletapro_records', recordsRows, 'id');
+          }
+          await sbUpsertRows('coletapro_journeys', [journeyRow], 'id');
+
+          state.records.forEach((r) => {
+            r.synced = true;
+          });
+          state.syncQueue = [];
+          state.supabase.lastSyncAt = nowHMS();
+          saveSupabaseConfigToStorage();
           renderAll();
-          if (reasonLabel !== 'Auto') {
-            showToast(`Supabase sincronizado (${reasonLabel}) às ${state.supabase.lastSyncAt}.`, 'success');
+
+          if (showFeedback) {
+            showToast(`${reasonLabel} enviada ao Supabase com sucesso!`, 'success');
           }
           return true;
         } catch (err) {
-          state.supabase.lastError = err && err.message ? err.message : 'Falha ao comunicar com Supabase.';
-          renderSupabaseUi();
-          if (reasonLabel !== 'Auto') {
-            showToast(`Erro no Supabase: ${state.supabase.lastError}`, 'error');
+          state.supabase.lastError = err.message;
+          renderSupabaseCard();
+          if (showFeedback) {
+            showToast(`Erro ao sincronizar com Supabase: ${err.message}`, 'error');
           }
           return false;
-        } finally {
-          sbSyncInFlight = false;
         }
       }
 
-      async function pullStateFromSupabase(silent = false) {
+      async function pullStateFromSupabase() {
+        readSupabaseInputsIntoState();
         if (!isSupabaseConfigured()) {
-          if (!silent) showToast('Informe a Project URL e Anon Key do Supabase primeiro.', 'warning');
-          return false;
+          showToast('Configure Project URL e Anon Key do Supabase para carregar.', 'warning');
+          return;
         }
         if (!state.isOnline) {
-          if (!silent) showToast('Conecte-se à internet (Online) para carregar do Supabase.', 'warning');
-          return false;
+          showToast('Conecte-se em modo ONLINE para carregar dados do Supabase.', 'warning');
+          return;
         }
 
         try {
-          const [drvRes, secRes, spotRes, recRes] = await Promise.all([
-            sbSelect('coletapro_drivers', 'select=*&order=id.asc'),
-            sbSelect('coletapro_sectors', 'select=*&order=id.asc'),
-            sbSelect('coletapro_spot_points', 'select=*&order=updated_at.desc'),
-            sbSelect('coletapro_records', 'select=*&order=updated_at.desc')
+          state.supabase.lastError = null;
+          const [dbDrivers, dbSectors, dbSpots, dbRecords] = await Promise.all([
+            sbSelectRows('coletapro_drivers', '?select=*'),
+            sbSelectRows('coletapro_sectors', '?select=*'),
+            sbSelectRows('coletapro_spot_points', '?select=*&order=updated_at.desc'),
+            sbSelectRows('coletapro_records', '?select=*&order=updated_at.desc')
           ]);
 
-          if (drvRes.ok && Array.isArray(drvRes.data) && drvRes.data.length > 0) {
+          if (Array.isArray(dbDrivers) && dbDrivers.length > 0) {
             const nextDrivers = {};
-            drvRes.data.forEach((row) => {
-              nextDrivers[row.id] = {
-                id: row.id,
-                name: row.name,
-                initials: row.initials || computeInitials(row.name),
-                reg: row.reg || 'Mat. 0000',
-                conf: row.conf || '99.0%'
+            dbDrivers.forEach((d) => {
+              nextDrivers[d.id] = {
+                id: d.id,
+                name: d.name,
+                initials: d.initials || computeInitials(d.name),
+                reg: d.reg || 'Mat. 0000',
+                conf: d.conf || '99.0%'
               };
             });
             state.drivers = nextDrivers;
@@ -4750,188 +4792,435 @@ create table if not exists coletapro_events (
             }
           }
 
-          if (secRes.ok && Array.isArray(secRes.data) && secRes.data.length > 0) {
-            state.sectors = secRes.data.map((row) => ({
-              id: row.id,
-              name: row.name,
-              mode: row.mode || 'PROGRAMACAO',
-              schedules: Array.isArray(row.schedules) ? row.schedules : [],
-              points: Array.isArray(row.points) ? row.points : []
+          if (Array.isArray(dbSectors) && dbSectors.length > 0) {
+            state.sectors = dbSectors.map((s) => ({
+              id: s.id,
+              name: s.name,
+              mode: s.mode || 'PROGRAMACAO',
+              schedules: Array.isArray(s.schedules) ? s.schedules : [],
+              points: Array.isArray(s.points) ? s.points : []
             }));
             if (!state.sectors.some((s) => s.id === state.sector)) {
               state.sector = state.sectors[0].id;
             }
             if (!state.sectors.some((s) => s.id === state.configSectorId)) {
-              state.configSectorId = state.sectors[0].id;
+              state.configSectorId = state.sector;
             }
           }
 
-          if (spotRes.ok && Array.isArray(spotRes.data)) {
-            state.spotPoints = spotRes.data.map((row) => row.payload && typeof row.payload === 'object' ? {
-              ...row.payload,
-              id: row.id,
-              name: row.name,
-              address: row.address,
-              sectorId: row.sector_id || row.payload.sectorId || state.sector,
-              status: row.status || row.payload.status || 'Pendente'
+          if (Array.isArray(dbSpots)) {
+            state.spotPoints = dbSpots.map((sp) => (sp.payload && typeof sp.payload === 'object' ? {
+              ...sp.payload,
+              id: sp.id,
+              name: sp.name,
+              address: sp.address,
+              window: sp.window,
+              sectorId: sp.sector_id,
+              priorityNote: sp.priority_note,
+              allowedWastes: Array.isArray(sp.allowed_wastes) ? sp.allowed_wastes : [],
+              blockRestricted: Boolean(sp.block_restricted),
+              status: sp.status || 'Pendente'
             } : {
-              id: row.id,
-              name: row.name,
-              address: row.address,
-              window: row.window || 'Spot',
-              sectorId: row.sector_id || state.sector,
-              priorityNote: row.priority_note || '',
-              allowedWastes: Array.isArray(row.allowed_wastes) ? row.allowed_wastes : [...WASTE_TYPES],
-              blockRestricted: Boolean(row.block_restricted),
-              status: row.status || 'Pendente',
+              id: sp.id,
+              name: sp.name,
+              address: sp.address,
+              window: sp.window || '',
+              sectorId: sp.sector_id,
+              priorityNote: sp.priority_note || '',
+              allowedWastes: Array.isArray(sp.allowed_wastes) ? sp.allowed_wastes : [],
+              blockRestricted: Boolean(sp.block_restricted),
               executionsCount: 0,
+              status: sp.status || 'Pendente',
               displacement: null,
               lastRecord: null
-            });
+            }));
           }
 
-          if (recRes.ok && Array.isArray(recRes.data)) {
-            state.records = recRes.data.map((row) => row.payload && typeof row.payload === 'object' ? {
-              ...row.payload,
-              id: row.id,
+          if (Array.isArray(dbRecords)) {
+            state.records = dbRecords.map((r) => (r.payload && typeof r.payload === 'object' ? {
+              ...r.payload,
+              id: r.id,
               synced: true
             } : {
-              id: row.id,
-              pointName: row.point_name,
-              sectorName: row.sector_name,
-              isSpot: Boolean(row.is_spot),
-              status: row.status,
-              waste: row.waste,
-              quantity: row.quantity,
-              unit: row.unit,
-              reason: row.reason,
-              flagged: Boolean(row.flagged),
-              displacementStr: row.displacement_str,
-              photoBefore: row.photo_before,
-              photoAfter: row.photo_after,
-              note: row.note,
-              time: row.recorded_time || nowHM(),
+              id: r.id,
+              pointName: r.point_name,
+              sectorName: r.sector_name,
+              isSpot: Boolean(r.is_spot),
+              status: r.status,
+              waste: r.waste,
+              quantity: r.quantity,
+              unit: r.unit,
+              reason: r.reason,
+              flagged: Boolean(r.flagged),
+              displacementStr: r.displacement_str,
+              photoBefore: r.photo_before,
+              photoAfter: r.photo_after,
+              note: r.note || '',
+              time: r.recorded_time || '',
               synced: true
-            });
+            }));
           }
 
+          state.syncQueue = [];
           state.supabase.lastSyncAt = nowHMS();
-          state.supabase.lastError = null;
-          persistSupabaseConfig();
+          saveSupabaseConfigToStorage();
           renderAll();
-          if (!silent) showToast('Dados carregados do banco Supabase com sucesso.', 'success');
-          return true;
-        } catch (err) {
-          state.supabase.lastError = err && err.message ? err.message : 'Erro ao ler dados do Supabase.';
-          renderSupabaseUi();
-          if (!silent) showToast(`Falha ao carregar do Supabase: ${state.supabase.lastError}`, 'error');
-          return false;
-        }
-      }
-
-      async function testSupabaseConnection() {
-        readSupabaseInputsIntoState();
-        if (!isSupabaseConfigured()) {
-          state.supabase.lastError = 'Preencha a Project URL (https://...) e a Anon Key.';
-          renderSupabaseUi();
-          showToast('Preencha a Project URL e a Anon Key do Supabase.', 'warning');
-          return;
-        }
-        try {
-          const res = await sbSelect('coletapro_drivers', 'select=id&limit=1');
-          if (res.ok) {
-            state.supabase.lastError = null;
-            persistSupabaseConfig();
-            renderSupabaseUi();
-            showToast('Conexão com Supabase estabelecida com sucesso!', 'success');
-          }
+          showToast('Dados carregados do Supabase com sucesso!', 'success');
         } catch (err) {
           state.supabase.lastError = err.message;
-          renderSupabaseUi();
-          showToast(`Conexão falhou: ${err.message}`, 'error');
+          renderSupabaseCard();
+          showToast(`Erro ao carregar do Supabase: ${err.message}`, 'error');
         }
       }
 
-      function readSupabaseInputsIntoState() {
+      function triggerAutoSupabaseSync(reasonLabel) {
+        if (state.supabase && state.supabase.autoSync && isSupabaseConfigured() && state.isOnline) {
+          pushStateToSupabase(reasonLabel, false);
+        }
+      }
+
+      function renderSupabaseCard() {
         const urlEl = document.getElementById('sbProjectUrlInput');
         const keyEl = document.getElementById('sbAnonKeyInput');
         const autoEl = document.getElementById('sbAutoSyncChk');
-        if (urlEl) state.supabase.url = urlEl.value.trim().replace(/\/+$/, '');
-        if (keyEl) state.supabase.anonKey = keyEl.value.trim();
-        if (autoEl) state.supabase.autoSync = Boolean(autoEl.checked);
-        persistSupabaseConfig();
-      }
-
-      function triggerAutoSupabaseSync(label = 'Auto') {
-        if (!isSupabaseConfigured() || !state.supabase.autoSync || !state.isOnline) {
-          renderSupabaseUi();
-          return;
-        }
-        pushStateToSupabase(label, false);
-      }
-
-      function renderSupabaseUi() {
         const badge = document.getElementById('sbConnectionStatusBadge');
-        const lastLbl = document.getElementById('sbLastSyncLabel');
-        const errBox = document.getElementById('sbErrorBanner');
-        const urlEl = document.getElementById('sbProjectUrlInput');
-        const keyEl = document.getElementById('sbAnonKeyInput');
-        const autoEl = document.getElementById('sbAutoSyncChk');
+        const lastSyncLbl = document.getElementById('sbLastSyncLabel');
+        const errBanner = document.getElementById('sbErrorBanner');
 
-        if (!badge) return;
+        if (!urlEl || !keyEl || !badge) return;
 
-        if (urlEl && document.activeElement !== urlEl) urlEl.value = state.supabase.url || '';
-        if (keyEl && document.activeElement !== keyEl) keyEl.value = state.supabase.anonKey || '';
+        if (document.activeElement !== urlEl) urlEl.value = state.supabase.url || '';
+        if (document.activeElement !== keyEl) keyEl.value = state.supabase.anonKey || '';
         if (autoEl) autoEl.checked = Boolean(state.supabase.autoSync);
 
-        if (!isSupabaseConfigured()) {
+        if (state.supabase.lastError) {
+          badge.textContent = 'Erro de conexão';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800';
+          errBanner.textContent = state.supabase.lastError;
+          errBanner.classList.remove('hidden');
+        } else if (!isSupabaseConfigured()) {
           badge.textContent = 'Não configurado';
           badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700';
+          errBanner.classList.add('hidden');
         } else if (!state.isOnline) {
-          badge.textContent = 'Offline (Aguardando rede)';
-          badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300';
-        } else if (state.supabase.lastError) {
-          badge.textContent = 'Erro de conexão';
-          badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-300';
+          badge.textContent = 'Aguardando rede (Offline)';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900';
+          errBanner.classList.add('hidden');
         } else {
-          badge.textContent = 'Conectado';
-          badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+          badge.textContent = 'Configurado • Pronto';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+          errBanner.classList.add('hidden');
         }
 
-        if (lastLbl) {
-          lastLbl.textContent = state.supabase.lastSyncAt ? `Última sync: ${state.supabase.lastSyncAt}` : 'Última sync: —';
+        lastSyncLbl.textContent = `Última sync: ${state.supabase.lastSyncAt || '—'}`;
+      }
+
+      function renderSpotTab() {
+        const sel = document.getElementById('spotSectorSelect');
+        const prevSector = sel.value || state.sector;
+        sel.innerHTML = state.sectors
+          .map((s) => `<option value="${s.id}">${s.name} (${s.mode})</option>`)
+          .join('');
+        sel.value = state.sectors.some((s) => s.id === prevSector) ? prevSector : state.sector;
+
+        const isRegistered = state.spotMode !== 'FREE_ADDRESS';
+        const btnReg = document.getElementById('btnSpotModeRegistered');
+        const btnFree = document.getElementById('btnSpotModeFreeAddress');
+        const regWrap = document.getElementById('spotRegisteredPointWrap');
+        const freeNameWrap = document.getElementById('spotFreeNameWrap');
+        const addrLabel = document.getElementById('spotAddressLabel');
+        const addrInput = document.getElementById('spotPointAddress');
+        const nameInput = document.getElementById('spotPointName');
+
+        if (btnReg && btnFree) {
+          btnReg.className = isRegistered
+            ? 'py-2 px-3 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 cursor-pointer transition'
+            : 'py-2 px-3 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer transition';
+          btnFree.className = !isRegistered
+            ? 'py-2 px-3 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 cursor-pointer transition'
+            : 'py-2 px-3 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer transition';
         }
 
-        if (errBox) {
-          if (state.supabase.lastError) {
-            errBox.textContent = state.supabase.lastError;
-            errBox.classList.remove('hidden');
+        if (regWrap) regWrap.classList.toggle('hidden', !isRegistered);
+        if (freeNameWrap) freeNameWrap.classList.toggle('hidden', isRegistered);
+        if (addrLabel) {
+          addrLabel.textContent = isRegistered
+            ? 'Endereço / Referência (editável)'
+            : 'Endereço do Local Livre *';
+        }
+        if (addrInput) {
+          addrInput.placeholder = isRegistered
+            ? 'Endereço do ponto selecionado'
+            : 'Ex: Rua XV de Novembro, 1200 - Centro';
+        }
+
+        const ptSel = document.getElementById('spotRegisteredPointSelect');
+        if (ptSel) {
+          const allPts = getAllRegisteredPointsForSector(sel.value);
+          const prevPtId = ptSel.value;
+          if (allPts.length === 0) {
+            ptSel.innerHTML = `<option value="">Nenhum ponto cadastrado</option>`;
           } else {
-            errBox.classList.add('hidden');
+            ptSel.innerHTML = allPts
+              .map((p) => `<option value="${p.id}">${p.name} • ${p.address}</option>`)
+              .join('');
+            ptSel.value = allPts.some((p) => p.id === prevPtId) ? prevPtId : allPts[0].id;
           }
+        }
+
+        const box = document.getElementById('spotWasteCheckboxes');
+        const checkedPrev = new Set(Array.from(document.querySelectorAll('.spot-waste-chk:checked')).map((c) => c.value));
+        const shouldInitDefaults = box.children.length === 0;
+
+        box.innerHTML = WASTE_TYPES.map((w) => {
+          const checked = shouldInitDefaults ? (w === 'Orgânico' || w === 'Reciclável Seco') : checkedPrev.has(w);
+          return `
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer">
+              <input type="checkbox" value="${w}" ${checked ? 'checked' : ''} class="spot-waste-chk rounded text-amber-600" />
+              <span>${w}</span>
+            </label>
+          `;
+        }).join('');
+
+        if (isRegistered && (!nameInput.value.trim() || !addrInput.value.trim())) {
+          syncSpotFormFromRegisteredPoint();
+        } else if (!isRegistered && nameInput && nameInput.value.startsWith('Local Livre •')) {
+          nameInput.value = '';
         }
       }
 
-      // =========================================================================
-      // REGISTRO DE EVENTOS
-      // =========================================================================
+      function renderSectorsTab() {
+        const sel = document.getElementById('selectSectorConfig');
+        sel.innerHTML = state.sectors
+          .map((s) => `<option value="${s.id}">${s.name} [${s.mode}]</option>`)
+          .join('');
+        if (!state.sectors.some((s) => s.id === state.configSectorId)) {
+          state.configSectorId = state.sectors[0].id;
+        }
+        sel.value = state.configSectorId;
+
+        const sec = state.sectors.find((s) => s.id === state.configSectorId) || state.sectors[0];
+        document.getElementById('badgeSectorModeConfig').textContent = `Modo: ${sec.mode}`;
+
+        const btnDelSec = document.getElementById('btnDeleteCurrentSector');
+        if (btnDelSec) {
+          const singleSec = state.sectors.length <= 1;
+          btnDelSec.disabled = singleSec;
+          btnDelSec.classList.toggle('opacity-45', singleSec);
+          btnDelSec.classList.toggle('cursor-not-allowed', singleSec);
+        }
+
+        const renameDrawer = document.getElementById('renameSectorDrawer');
+        const renameInp = document.getElementById('editSectorNameInput');
+        if (renameDrawer) {
+          renameDrawer.classList.toggle('hidden', !state.renameSectorDrawerOpen);
+          if (state.renameSectorDrawerOpen && renameInp && document.activeElement !== renameInp) {
+            renameInp.value = sec.name;
+          }
+        }
+
+        const wasteBox = document.getElementById('newPointWasteCheckboxes');
+        if (wasteBox && wasteBox.children.length === 0) {
+          wasteBox.innerHTML = WASTE_TYPES.map((w, idx) => `
+            <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-300 bg-white text-[11px] font-semibold text-slate-800 cursor-pointer">
+              <input type="checkbox" value="${w}" ${idx < 2 ? 'checked' : ''} class="new-pt-waste-chk rounded text-sky-700" />
+              <span>${w}</span>
+            </label>
+          `).join('');
+        }
+
+        const isProg = sec.mode === 'PROGRAMACAO';
+        document.getElementById('configProgControls').classList.toggle('hidden', !isProg);
+        document.getElementById('configAutoControls').classList.toggle('hidden', isProg);
+
+        if (isProg) {
+          const activeWeekday = state.scheduleGridWeekday || 'Segunda-feira';
+          const activeOrd = Number(state.scheduleGridWeekOrd) || 1;
+          const activeSched = getConfigScheduleObj(sec);
+
+          document.querySelectorAll('#weekdayTabsBar .sched-day-tab').forEach((btn) => {
+            const wd = btn.getAttribute('data-weekday');
+            btn.classList.toggle('is-active', wd === activeWeekday);
+          });
+
+          document.querySelectorAll('#weekOrdinalTabsBar .sched-week-tab').forEach((btn) => {
+            const ord = Number(btn.getAttribute('data-week-ord'));
+            btn.classList.toggle('is-active', ord === activeOrd);
+            btn.textContent = `${ord}º ${activeWeekday}`;
+          });
+
+          const slotLabel = document.getElementById('activeSlotSummaryLabel');
+          if (slotLabel && activeSched) {
+            slotLabel.textContent = activeSched.title;
+          }
+
+          document.getElementById('newPointFormDrawer').classList.toggle('hidden', !state.pointDrawerOpen);
+
+          const ptsList = (activeSched && Array.isArray(activeSched.points)) ? activeSched.points : [];
+          const pageSize = 8;
+          const totalPages = Math.max(1, Math.ceil(ptsList.length / pageSize));
+          if (state.scheduleGridPage > totalPages) state.scheduleGridPage = totalPages;
+          if (state.scheduleGridPage < 1) state.scheduleGridPage = 1;
+
+          const startIdx = (state.scheduleGridPage - 1) * pageSize;
+          const pagePts = ptsList.slice(startIdx, startIdx + pageSize);
+
+          const tbody = document.getElementById('scheduleGridTableBody');
+          if (pagePts.length === 0) {
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="8" class="py-6 text-center text-xs text-slate-400 italic">
+                  Nenhum ponto cadastrado para <strong>${activeOrd}º ${activeWeekday}</strong>. Clique em <strong>Cadastrar Ponto</strong> para adicionar.
+                </td>
+              </tr>
+            `;
+          } else {
+            tbody.innerHTML = pagePts.map((pt, idxOnPage) => {
+              const globalIdx = startIdx + idxOnPage;
+              const isFirst = globalIdx === 0;
+              const isLast = globalIdx === ptsList.length - 1;
+              const wastesShort = (pt.allowedWastes || []).join(', ');
+              const addrText = pt.address || '';
+              const addrDisplay = addrText.length > 42 ? `${addrText.slice(0, 42)}...` : addrText;
+
+              return `
+                <tr class="hover:bg-sky-50/35">
+                  <td class="py-1.5 px-2 border-r border-slate-200 text-center whitespace-nowrap">
+                    <div class="inline-flex items-center justify-center gap-0.5">
+                      <button type="button" data-grid-act="up" data-idx="${globalIdx}" ${isFirst ? 'disabled' : ''} class="grid-row-act px-1 py-0.5 rounded text-[10px] font-bold ${isFirst ? 'text-slate-300 cursor-not-allowed' : 'text-sky-700 hover:bg-sky-100 cursor-pointer'}" title="Subir">↑</button>
+                      <button type="button" data-grid-act="down" data-idx="${globalIdx}" ${isLast ? 'disabled' : ''} class="grid-row-act px-1 py-0.5 rounded text-[10px] font-bold ${isLast ? 'text-slate-300 cursor-not-allowed' : 'text-sky-700 hover:bg-sky-100 cursor-pointer'}" title="Descer">↓</button>
+                      <button type="button" data-grid-act="del" data-idx="${globalIdx}" class="grid-row-act px-1 py-0.5 rounded text-[10px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer" title="Excluir">🗑</button>
+                    </div>
+                  </td>
+                  <td class="py-1.5 px-2 border-r border-slate-200 font-medium text-slate-700 whitespace-nowrap">${pt.clientCode || '5009877'}</td>
+                  <td class="py-1.5 px-2 border-r border-slate-200 font-medium text-slate-700 whitespace-nowrap">${pt.officialCode || pt.clientCode || '5009877'}</td>
+                  <td class="py-1.5 px-2 border-r border-slate-200 font-bold text-slate-900 whitespace-nowrap">${pt.name}</td>
+                  <td class="py-1.5 px-2 border-r border-slate-200 text-slate-700 whitespace-nowrap" title="${addrText}">${addrDisplay}</td>
+                  <td class="py-1.5 px-2 border-r border-slate-200 text-slate-800 whitespace-nowrap">${wastesShort}</td>
+                  <td class="py-1.5 px-2 border-r border-slate-200 text-center">
+                    <input type="checkbox" data-idx="${globalIdx}" data-flag="route" ${pt.activeRoute !== false ? 'checked' : ''} class="grid-flag-chk rounded text-sky-700 cursor-pointer" />
+                  </td>
+                  <td class="py-1.5 px-2 text-center">
+                    <input type="checkbox" data-idx="${globalIdx}" data-flag="gen" ${pt.activeGenerator !== false ? 'checked' : ''} class="grid-flag-chk rounded text-sky-700 cursor-pointer" />
+                  </td>
+                </tr>
+              `;
+            }).join('');
+          }
+
+          document.getElementById('inputGridPageNum').value = state.scheduleGridPage;
+          document.getElementById('gridTotalPagesLabel').textContent = `de ${totalPages}`;
+          const rangeEl = document.getElementById('gridRecordsRangeLabel');
+          if (ptsList.length === 0) {
+            rangeEl.textContent = '0 registro(s)';
+          } else {
+            const firstShown = startIdx + 1;
+            const lastShown = Math.min(ptsList.length, startIdx + pagePts.length);
+            rangeEl.textContent = `${firstShown} à ${lastShown} de ${ptsList.length} registro(s)`;
+          }
+
+          tbody.querySelectorAll('.grid-row-act').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const act = btn.getAttribute('data-grid-act');
+              const idx = Number(btn.getAttribute('data-idx'));
+              if (act === 'up' && idx > 0) {
+                const tmp = ptsList[idx - 1];
+                ptsList[idx - 1] = ptsList[idx];
+                ptsList[idx] = tmp;
+                renderAll();
+              } else if (act === 'down' && idx < ptsList.length - 1) {
+                const tmp = ptsList[idx + 1];
+                ptsList[idx + 1] = ptsList[idx];
+                ptsList[idx] = tmp;
+                renderAll();
+              } else if (act === 'del') {
+                const removed = ptsList.splice(idx, 1)[0];
+                renderAll();
+                if (removed) showToast(`Ponto "${removed.name}" removido da grade.`, 'info');
+              }
+            });
+          });
+
+          tbody.querySelectorAll('.grid-flag-chk').forEach((chk) => {
+            chk.addEventListener('change', () => {
+              const idx = Number(chk.getAttribute('data-idx'));
+              const flag = chk.getAttribute('data-flag');
+              if (!ptsList[idx]) return;
+              if (flag === 'route') ptsList[idx].activeRoute = chk.checked;
+              if (flag === 'gen') ptsList[idx].activeGenerator = chk.checked;
+            });
+          });
+        } else {
+          const autoBox = document.getElementById('autoPointsListBox');
+          const drawerHtml = state.pointDrawerOpen ? `
+            <div class="rounded-lg border border-sky-300 bg-sky-50/70 p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-900">Novo Ponto em Autonomia</span>
+                <button id="btnCloseAutoDrawer" type="button" class="text-xs font-bold text-slate-500 cursor-pointer">✕</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="newPointNameInput" type="text" placeholder="Nome do ponto *" class="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                <input id="newPointWindowInput" type="text" placeholder="Janela / Observação" class="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <input id="newPointAddressInput" type="text" placeholder="Endereço *" class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-1.5">
+                  ${WASTE_TYPES.map((w, i) => `
+                    <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-300 bg-white text-[11px] font-semibold cursor-pointer">
+                      <input type="checkbox" value="${w}" ${i < 2 ? 'checked' : ''} class="new-pt-waste-chk rounded" />
+                      <span>${w}</span>
+                    </label>
+                  `).join('')}
+                </div>
+                <label class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 cursor-pointer">
+                  <input id="newPointBlockRestricted" type="checkbox" checked class="rounded" />
+                  <span>Bloquear não permitidos</span>
+                </label>
+              </div>
+              <div class="flex justify-end">
+                <button id="btnAddAutoPointConfirm" type="button" class="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">
+                  Adicionar Ponto
+                </button>
+              </div>
+            </div>
+          ` : '';
+
+          const rowsHtml = (sec.points || []).map((pt) => `
+            <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-900 truncate">${pt.name} <span class="text-[10px] font-normal text-slate-500">• ${pt.executionsCount || 0} execução(ões)</span></div>
+                <div class="text-[11px] text-slate-600 truncate">${pt.address} • <span class="font-semibold">${(pt.allowedWastes || []).join(', ')}</span></div>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${pt.blockRestricted ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'} shrink-0">
+                ${pt.blockRestricted ? 'Bloqueia' : 'Alerta'}
+              </span>
+            </div>
+          `).join('');
+
+          autoBox.innerHTML = drawerHtml + (rowsHtml || `<div class="text-xs text-slate-400 italic py-2">Nenhum ponto cadastrado neste setor.</div>`);
+
+          const closeAuto = document.getElementById('btnCloseAutoDrawer');
+          const confirmAuto = document.getElementById('btnAddAutoPointConfirm');
+          if (closeAuto) closeAuto.addEventListener('click', () => { state.pointDrawerOpen = false; renderSectorsTab(); });
+          if (confirmAuto) confirmAuto.addEventListener('click', addPointToConfigSector);
+        }
+      }
+
       function bindEvents() {
-        document.getElementById('btnHeaderJumpHub').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnToggleNetworkGlobal').addEventListener('click', toggleNetworkState);
         document.getElementById('btnToggleNetworkPhone').addEventListener('click', toggleNetworkState);
+        document.getElementById('btnAppSyncQueue').addEventListener('click', syncOfflineQueue);
+        document.getElementById('btnWebSyncQueue').addEventListener('click', syncOfflineQueue);
         document.getElementById('btnResetDemo').addEventListener('click', resetEntireDemo);
+        document.getElementById('btnHeaderJumpHub').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('toastClose').addEventListener('click', () => {
           document.getElementById('toastBanner').classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
         });
-
-        document.getElementById('btnAppSyncQueue').addEventListener('click', syncOfflineQueue);
-        document.getElementById('btnWebSyncQueue').addEventListener('click', syncOfflineQueue);
 
         document.querySelectorAll('.jump-screen-btn').forEach((btn) => {
           btn.addEventListener('click', () => goToScreen(btn.getAttribute('data-jump-screen')));
         });
 
-        // Tela 1: Facial
         document.getElementById('selectDriver').addEventListener('change', (e) => {
           state.selectedDriverId = e.target.value;
           state.editDriverDrawerOpen = false;
@@ -4944,8 +5233,8 @@ create table if not exists coletapro_events (
           renderAll();
         });
         document.getElementById('btnToggleEditDriver').addEventListener('click', () => toggleEditDriverDrawer());
-        document.getElementById('btnCancelEditDriver').addEventListener('click', () => toggleEditDriverDrawer(false));
         document.getElementById('btnConfirmEditDriver').addEventListener('click', saveEditedDriverName);
+        document.getElementById('btnCancelEditDriver').addEventListener('click', () => toggleEditDriverDrawer(false));
         document.getElementById('editDriverNameInput').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
@@ -4957,23 +5246,26 @@ create table if not exists coletapro_events (
         document.getElementById('btnDeleteCurrentDriver').addEventListener('click', deleteCurrentDriver);
         document.getElementById('btnTriggerFaceScan').addEventListener('click', runFaceScan);
         document.getElementById('btnAdvanceFromFacial').addEventListener('click', () => {
-          const driver = state.drivers[state.selectedDriverId];
+          const d = state.drivers[state.selectedDriverId];
           if (!state.facialVerified) {
             state.facialVerified = true;
-            state.facialConfidence = driver.conf;
+            state.facialConfidence = d.conf;
           }
           state.screen = 'vinculo';
           renderAll();
         });
 
-        // Tela 2: Vínculo (QR Programação & Placa)
-        document.getElementById('btnBackToFacial').addEventListener('click', () => goToScreen('facial'));
+        document.getElementById('btnBackToFacial').addEventListener('click', () => {
+          state.screen = 'facial';
+          renderAll();
+        });
         document.getElementById('btnToggleScheduleQrScanner').addEventListener('click', () => {
           state.scheduleQrScannerOpen = !state.scheduleQrScannerOpen;
           renderVinculo();
         });
         document.getElementById('btnApplyScheduleQrCode').addEventListener('click', () => {
-          applyScheduleQrCode(document.getElementById('inputScheduleQrCode').value, true);
+          const val = document.getElementById('inputScheduleQrCode').value;
+          applyScheduleQrCode(val, true);
         });
         document.getElementById('inputScheduleQrCode').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
@@ -4981,37 +5273,25 @@ create table if not exists coletapro_events (
             applyScheduleQrCode(e.target.value, true);
           }
         });
-        document.getElementById('selectPlateApp').addEventListener('change', (e) => {
-          state.plate = e.target.value;
-          renderHeaderAndNetwork();
-        });
-        document.getElementById('inputOdoStartApp').addEventListener('change', (e) => {
-          const v = parseFloat(e.target.value);
-          if (!isNaN(v) && v >= 0) state.odoStart = v;
-        });
         document.getElementById('btnStartJourney').addEventListener('click', startJourneyFromLink);
 
-        // Tela 3: Hub
         document.getElementById('btnHubChangeDriver').addEventListener('click', () => goToScreen('facial'));
-        document.getElementById('btnOpenRota').addEventListener('click', () => goToScreen('rota'));
+        document.getElementById('btnOpenRota').addEventListener('click', () => { state.routeFilter = 'TODOS'; goToScreen('rota'); });
+        document.getElementById('btnHubOpenSpotFilter').addEventListener('click', () => { state.routeFilter = 'SPOT'; goToScreen('rota'); });
         document.getElementById('btnOpenSos').addEventListener('click', () => goToScreen('sos'));
         document.getElementById('btnOpenRefeicao').addEventListener('click', () => goToScreen('refeicao'));
         document.getElementById('btnOpenOcorrencias').addEventListener('click', () => goToScreen('ocorrencias'));
         document.getElementById('btnOpenEncerrar').addEventListener('click', () => goToScreen('encerrar'));
         document.getElementById('btnHubResumePause').addEventListener('click', resumeJourneyPause);
-        document.getElementById('btnHubOpenSpotFilter').addEventListener('click', () => {
-          state.routeFilter = 'SPOT';
-          goToScreen('rota');
-        });
 
-        // Tela 4: Rota & QR Code
         document.getElementById('btnBackHubFromRota').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnToggleQrScanner').addEventListener('click', () => {
           state.qrScannerOpen = !state.qrScannerOpen;
           renderRouteList();
         });
         document.getElementById('btnApplyQrCodeRota').addEventListener('click', () => {
-          applyQrCodeLookup(document.getElementById('inputQrCodeRota').value, true);
+          const val = document.getElementById('inputQrCodeRota').value;
+          applyQrCodeLookup(val, true);
         });
         document.getElementById('inputQrCodeRota').addEventListener('input', (e) => {
           state.qrSearchQuery = e.target.value;
@@ -5036,14 +5316,12 @@ create table if not exists coletapro_events (
           });
         });
 
-        // Tela 5: Deslocamento & Coleta do Ponto
         document.getElementById('btnBackToRotaFromAction').addEventListener('click', () => goToScreen('rota'));
-        document.getElementById('btnActionGoOcorrencia').addEventListener('click', () => goToScreen('ocorrencias'));
         document.getElementById('btnMoveToPoint').addEventListener('click', beginDisplacement);
         document.getElementById('btnFinishDisplacementNow').addEventListener('click', finishDisplacement);
         document.getElementById('btnStartPointCollection').addEventListener('click', openCollectionForm);
+        document.getElementById('btnActionGoOcorrencia').addEventListener('click', () => goToScreen('ocorrencias'));
 
-        // Tela 6: Formulário de Coleta / Exceção
         document.getElementById('btnBackToActionFromForm').addEventListener('click', () => goToScreen('ponto-acao'));
         document.getElementById('btnTabColetado').addEventListener('click', () => setCollectionMode('Coletado'));
         document.getElementById('btnTabExcecao').addEventListener('click', () => setCollectionMode('Não Coletado'));
@@ -5052,7 +5330,6 @@ create table if not exists coletapro_events (
         document.getElementById('selectWasteApp').addEventListener('change', () => checkWasteSelectionRule(false));
         document.getElementById('btnSaveCollectionApp').addEventListener('click', saveCollectionRecord);
 
-        // Tela 7: Ocorrências / Pausa
         document.getElementById('btnBackHubFromOcc').addEventListener('click', () => goToScreen('hub'));
         document.querySelectorAll('.occ-reason-btn').forEach((btn) => {
           btn.addEventListener('click', () => selectOccReason(btn.getAttribute('data-occ-reason')));
@@ -5060,7 +5337,6 @@ create table if not exists coletapro_events (
         document.getElementById('btnStartPauseOcc').addEventListener('click', startJourneyPause);
         document.getElementById('btnResumeJourneyOcc').addEventListener('click', resumeJourneyPause);
 
-        // Tela 8: SOS
         document.getElementById('btnBackHubFromSos').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnReturnHubFromSosBottom').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnSosSetReq').addEventListener('click', () => applySosTime('req'));
@@ -5068,18 +5344,15 @@ create table if not exists coletapro_events (
         document.getElementById('btnSosSetEnd').addEventListener('click', () => applySosTime('end'));
         document.getElementById('btnSaveSosForm').addEventListener('click', saveSosFromForm);
 
-        // Tela 9: Refeição
         document.getElementById('btnBackHubFromMealTop').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnReturnHubFromMeal').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnMealStart').addEventListener('click', startMeal);
         document.getElementById('btnMealEnd').addEventListener('click', endMeal);
 
-        // Tela 10: Encerrar Rota
         document.getElementById('btnBackHubFromClose').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('inputOdoEndApp').addEventListener('input', updateCloseDistance);
         document.getElementById('btnConfirmCloseRoute').addEventListener('click', confirmCloseRoute);
 
-        // Abas Web
         document.querySelectorAll('.web-tab-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.webTab = btn.getAttribute('data-web-tab');
@@ -5087,42 +5360,77 @@ create table if not exists coletapro_events (
           });
         });
 
-        // Coletas Spot (Ponto Cadastrado ou Local Livre só com endereço)
-        document.getElementById('btnSpotModeRegistered').addEventListener('click', () => {
-          setSpotMode('REGISTERED');
-          syncSpotFormFromRegisteredPoint();
+        // Controles da grade operacional de acompanhamento aos motoristas
+        document.getElementById('opsFilterDateInput').addEventListener('change', (e) => {
+          state.opsFilterDate = e.target.value || '';
+          state.opsPage = 1;
+          renderDriverTrackingGrid();
         });
-        document.getElementById('btnSpotModeFreeAddress').addEventListener('click', () => {
-          document.getElementById('spotPointName').value = '';
-          document.getElementById('spotPointAddress').value = '';
-          setSpotMode('FREE_ADDRESS');
+        document.getElementById('btnOpsFilterToday').addEventListener('click', () => {
+          state.opsFilterDate = '2026-12-10';
+          document.getElementById('opsFilterDateInput').value = '2026-12-10';
+          state.opsPage = 1;
+          renderDriverTrackingGrid();
+          showToast('Filtro aplicado: 10/12/2026.', 'info');
         });
+        document.getElementById('btnOpsFilterClearDate').addEventListener('click', () => {
+          state.opsFilterDate = '';
+          document.getElementById('opsFilterDateInput').value = '';
+          state.opsPage = 1;
+          renderDriverTrackingGrid();
+          showToast('Exibindo todas as datas.', 'info');
+        });
+        document.getElementById('btnOpsFirstPage').addEventListener('click', () => {
+          state.opsPage = 1;
+          renderDriverTrackingGrid();
+        });
+        document.getElementById('btnOpsPrevPage').addEventListener('click', () => {
+          state.opsPage = Math.max(1, state.opsPage - 1);
+          renderDriverTrackingGrid();
+        });
+        document.getElementById('btnOpsNextPage').addEventListener('click', () => {
+          state.opsPage = state.opsPage + 1;
+          renderDriverTrackingGrid();
+        });
+        document.getElementById('btnOpsLastPage').addEventListener('click', () => {
+          const allRows = buildDriverTrackingRows();
+          const filteredRows = state.opsFilterDate
+            ? allRows.filter((r) => r.isLiveDriver || r.dateIso === state.opsFilterDate)
+            : allRows;
+          state.opsPage = Math.max(1, Math.ceil(filteredRows.length / 10));
+          renderDriverTrackingGrid();
+        });
+        document.getElementById('inputOpsPageNum').addEventListener('change', (e) => {
+          const p = parseInt(e.target.value, 10);
+          if (!isNaN(p) && p >= 1) {
+            state.opsPage = p;
+            renderDriverTrackingGrid();
+          }
+        });
+        document.getElementById('btnOpsRefresh').addEventListener('click', () => {
+          renderDriverTrackingGrid();
+          showToast('Grade de acompanhamento atualizada.', 'info');
+        });
+
+        document.getElementById('btnSpotModeRegistered').addEventListener('click', () => setSpotMode('REGISTERED'));
+        document.getElementById('btnSpotModeFreeAddress').addEventListener('click', () => setSpotMode('FREE_ADDRESS'));
         document.getElementById('spotSectorSelect').addEventListener('change', () => {
           renderSpotTab();
-          syncSpotFormFromRegisteredPoint();
+          if (state.spotMode === 'REGISTERED') syncSpotFormFromRegisteredPoint();
         });
         document.getElementById('spotRegisteredPointSelect').addEventListener('change', syncSpotFormFromRegisteredPoint);
         document.getElementById('btnFillSpotDemo').addEventListener('click', () => {
-          if (state.spotMode === 'FREE_ADDRESS') {
-            document.getElementById('spotPointName').value = '';
-            document.getElementById('spotPointAddress').value = 'Rua XV de Novembro, 1480 - Centro';
+          if (state.spotMode === 'REGISTERED') {
+            syncSpotFormFromRegisteredPoint();
+            document.getElementById('spotPriorityText').value = 'Spot urgente — coleta de ponto cadastrado';
           } else {
-            const sectorId = document.getElementById('spotSectorSelect').value || state.sector;
-            const allPts = getAllRegisteredPointsForSector(sectorId);
-            const ptSel = document.getElementById('spotRegisteredPointSelect');
-            if (allPts.length > 0 && ptSel) {
-              ptSel.value = allPts[0].id;
-              syncSpotFormFromRegisteredPoint();
-            } else {
-              document.getElementById('spotPointName').value = 'Condomínio Parque Verde';
-              document.getElementById('spotPointAddress').value = 'Rua das Araucárias, 450 - CIC';
-            }
+            document.getElementById('spotPointName').value = '';
+            document.getElementById('spotPointAddress').value = 'Rua Mateus Leme, 1480 - Centro Cívico';
+            document.getElementById('spotPriorityText').value = 'Spot urgente — endereço livre informado pela liderança';
           }
-          document.getElementById('spotPriorityText').value = 'Urgente — coleta avulsa solicitada pelo cliente';
         });
         document.getElementById('btnSendSpotCollection').addEventListener('click', dispatchSpot);
 
-        // Setores & Resíduos
         document.getElementById('selectSectorConfig').addEventListener('change', (e) => {
           state.configSectorId = e.target.value;
           state.renameSectorDrawerOpen = false;
@@ -5136,9 +5444,10 @@ create table if not exists coletapro_events (
           }
           renderSectorsTab();
         });
+        document.getElementById('btnAddNewSector').addEventListener('click', createSector);
         document.getElementById('btnToggleRenameSector').addEventListener('click', () => toggleRenameSectorDrawer());
-        document.getElementById('btnCancelRenameSector').addEventListener('click', () => toggleRenameSectorDrawer(false));
         document.getElementById('btnConfirmRenameSector').addEventListener('click', renameCurrentSector);
+        document.getElementById('btnCancelRenameSector').addEventListener('click', () => toggleRenameSectorDrawer(false));
         document.getElementById('editSectorNameInput').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
@@ -5148,9 +5457,8 @@ create table if not exists coletapro_events (
           }
         });
         document.getElementById('btnDeleteCurrentSector').addEventListener('click', deleteCurrentSector);
-        document.getElementById('btnAddNewSector').addEventListener('click', createSector);
 
-        document.querySelectorAll('.sched-day-tab').forEach((btn) => {
+        document.querySelectorAll('#weekdayTabsBar .sched-day-tab').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.scheduleGridWeekday = btn.getAttribute('data-weekday');
             state.scheduleGridPage = 1;
@@ -5158,39 +5466,29 @@ create table if not exists coletapro_events (
             const sch = getConfigScheduleObj(sec);
             if (sch) {
               state.configScheduleId = sch.id;
-              if (state.sector === sec.id) state.scheduleId = sch.id;
+              state.scheduleId = sch.id;
             }
-            renderAll();
+            renderSectorsTab();
           });
         });
 
-        document.querySelectorAll('.sched-week-tab').forEach((btn) => {
+        document.querySelectorAll('#weekOrdinalTabsBar .sched-week-tab').forEach((btn) => {
           btn.addEventListener('click', () => {
-            state.scheduleGridWeekOrd = parseInt(btn.getAttribute('data-week-ord'), 10);
+            state.scheduleGridWeekOrd = Number(btn.getAttribute('data-week-ord'));
             state.scheduleGridPage = 1;
             const sec = state.sectors.find((s) => s.id === state.configSectorId);
             const sch = getConfigScheduleObj(sec);
             if (sch) {
               state.configScheduleId = sch.id;
-              if (state.sector === sec.id) state.scheduleId = sch.id;
+              state.scheduleId = sch.id;
             }
-            renderAll();
+            renderSectorsTab();
           });
         });
 
         document.getElementById('btnToggleNewPointForm').addEventListener('click', () => {
           state.pointDrawerOpen = !state.pointDrawerOpen;
           renderSectorsTab();
-          if (state.pointDrawerOpen) {
-            document.getElementById('newPointNameInput').focus();
-          }
-        });
-        document.getElementById('btnToggleAutoPointForm').addEventListener('click', () => {
-          state.pointDrawerOpen = !state.pointDrawerOpen;
-          renderSectorsTab();
-          if (state.pointDrawerOpen) {
-            document.getElementById('newPointNameInput').focus();
-          }
         });
         document.getElementById('btnClosePointDrawer').addEventListener('click', () => {
           state.pointDrawerOpen = false;
@@ -5202,6 +5500,11 @@ create table if not exists coletapro_events (
         document.getElementById('btnDuplicateScheduleConfig').addEventListener('click', duplicateScheduleEdit);
         document.getElementById('btnAddPointToSector').addEventListener('click', addPointToConfigSector);
 
+        document.getElementById('btnToggleAutoPointForm').addEventListener('click', () => {
+          state.pointDrawerOpen = !state.pointDrawerOpen;
+          renderSectorsTab();
+        });
+
         document.getElementById('btnGridFirstPage').addEventListener('click', () => {
           state.scheduleGridPage = 1;
           renderSectorsTab();
@@ -5211,19 +5514,18 @@ create table if not exists coletapro_events (
           renderSectorsTab();
         });
         document.getElementById('btnGridNextPage').addEventListener('click', () => {
-          state.scheduleGridPage += 1;
+          state.scheduleGridPage = state.scheduleGridPage + 1;
           renderSectorsTab();
         });
         document.getElementById('btnGridLastPage').addEventListener('click', () => {
           const target = getConfigTargetPoints();
-          const totalPages = Math.max(1, Math.ceil((target.list || []).length / 8));
-          state.scheduleGridPage = totalPages;
+          state.scheduleGridPage = Math.max(1, Math.ceil((target.list || []).length / 8));
           renderSectorsTab();
         });
         document.getElementById('inputGridPageNum').addEventListener('change', (e) => {
-          const val = parseInt(e.target.value, 10);
-          if (!isNaN(val) && val >= 1) {
-            state.scheduleGridPage = val;
+          const p = parseInt(e.target.value, 10);
+          if (!isNaN(p) && p >= 1) {
+            state.scheduleGridPage = p;
             renderSectorsTab();
           }
         });
@@ -5232,66 +5534,30 @@ create table if not exists coletapro_events (
           showToast('Grade atualizada.', 'info');
         });
 
-        // Controles do Banco Supabase
-        const sbUrlEl = document.getElementById('sbProjectUrlInput');
-        const sbKeyEl = document.getElementById('sbAnonKeyInput');
-        const sbAutoEl = document.getElementById('sbAutoSyncChk');
-        if (sbUrlEl) sbUrlEl.addEventListener('change', readSupabaseInputsIntoState);
-        if (sbKeyEl) sbKeyEl.addEventListener('change', readSupabaseInputsIntoState);
-        if (sbAutoEl) sbAutoEl.addEventListener('change', readSupabaseInputsIntoState);
-
-        const btnTestSb = document.getElementById('btnTestSupabaseConn');
-        if (btnTestSb) btnTestSb.addEventListener('click', testSupabaseConnection);
-
-        const btnPullSb = document.getElementById('btnPullFromSupabase');
-        if (btnPullSb) btnPullSb.addEventListener('click', () => {
-          readSupabaseInputsIntoState();
-          pullStateFromSupabase(false);
+        // Integração Supabase
+        document.getElementById('sbProjectUrlInput').addEventListener('change', readSupabaseInputsIntoState);
+        document.getElementById('sbAnonKeyInput').addEventListener('change', readSupabaseInputsIntoState);
+        document.getElementById('sbAutoSyncChk').addEventListener('change', readSupabaseInputsIntoState);
+        document.getElementById('btnTestSupabaseConn').addEventListener('click', testSupabaseConnection);
+        document.getElementById('btnPushToSupabase').addEventListener('click', () => pushStateToSupabase('Sincronização manual', true));
+        document.getElementById('btnPullFromSupabase').addEventListener('click', pullStateFromSupabase);
+        document.getElementById('btnToggleSqlSchema').addEventListener('click', () => {
+          document.getElementById('sbSqlSchemaBox').classList.toggle('hidden');
         });
-
-        const btnPushSb = document.getElementById('btnPushToSupabase');
-        if (btnPushSb) btnPushSb.addEventListener('click', () => {
-          readSupabaseInputsIntoState();
-          pushStateToSupabase('Manual', true);
-        });
-
-        const btnToggleSql = document.getElementById('btnToggleSqlSchema');
-        if (btnToggleSql) btnToggleSql.addEventListener('click', () => {
-          const box = document.getElementById('sbSqlSchemaBox');
-          if (box) box.classList.toggle('hidden');
-        });
-
-        const btnCopySql = document.getElementById('btnCopySbSql');
-        if (btnCopySql) btnCopySql.addEventListener('click', () => {
-          const sqlEl = document.getElementById('sbSqlCodeText');
-          const txt = sqlEl ? sqlEl.textContent : '';
-          if (txt && navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(txt).then(() => {
-              showToast('SQL das tabelas copiado para a área de transferência.', 'success');
-            }).catch(() => {
-              showToast('Selecione e copie o SQL exibido na caixa.', 'info');
-            });
+        document.getElementById('btnCopySbSql').addEventListener('click', () => {
+          const sqlTxt = document.getElementById('sbSqlCodeText').textContent || '';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(sqlTxt).then(() => showToast('SQL copiado para a área de transferência!', 'success')).catch(() => showToast('Selecione o SQL e copie com Ctrl+C.', 'info'));
           } else {
-            showToast('Selecione e copie o SQL exibido na caixa.', 'info');
+            showToast('Selecione o SQL e copie com Ctrl+C.', 'info');
           }
         });
       }
 
-      function init() {
-        initDarkMode();
-        bindEvents();
-        renderAll();
-        setInterval(updateLiveClocksAndTimers, 1000);
-        if (isSupabaseConfigured() && state.isOnline) {
-          pullStateFromSupabase(true);
-        }
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-      } else {
-        init();
-      }
+      initDarkMode();
+      bindEvents();
+      renderAll();
+      setInterval(updateLiveClocksAndTimers, 1000);
     })();
   </script>
 </body>
