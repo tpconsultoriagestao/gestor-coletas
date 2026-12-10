@@ -1227,6 +1227,138 @@
                 </table>
               </div>
             </div>
+
+            <!-- Card de Configuração & Sincronização do Banco Supabase -->
+            <div id="supabaseIntegrationCard" class="rounded-2xl border border-slate-200 bg-slate-50/90 p-3.5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-sm font-extrabold text-slate-900">🗄️ Banco de Dados Supabase</h3>
+                    <span id="sbConnectionStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">Não configurado</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500">Persiste motoristas, setores/grades, coletas Spot, apontamentos e jornadas via REST API</p>
+                </div>
+                <span id="sbLastSyncLabel" class="text-[11px] font-semibold text-slate-600">Última sync: —</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label for="sbProjectUrlInput" class="block text-[11px] font-bold text-slate-700 mb-1">Project URL</label>
+                  <input id="sbProjectUrlInput" type="url" placeholder="https://SEU-PROJETO.supabase.co" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900" />
+                </div>
+                <div>
+                  <label for="sbAnonKeyInput" class="block text-[11px] font-bold text-slate-700 mb-1">Anon / Publishable Key</label>
+                  <input id="sbAnonKeyInput" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900" />
+                </div>
+              </div>
+
+              <div id="sbErrorBanner" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-bold text-rose-800"></div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input id="sbAutoSyncChk" type="checkbox" checked class="rounded text-emerald-600" />
+                  <span>Sincronizar automaticamente ao salvar</span>
+                </label>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button id="btnTestSupabaseConn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-800 cursor-pointer">
+                    Testar Conexão
+                  </button>
+                  <button id="btnPullFromSupabase" type="button" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-300 text-xs font-bold text-sky-900 cursor-pointer">
+                    ↓ Carregar do Banco
+                  </button>
+                  <button id="btnPushToSupabase" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+                    ↑ Enviar Agora
+                  </button>
+                  <button id="btnToggleSqlSchema" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer">
+                    SQL Tabelas
+                  </button>
+                </div>
+              </div>
+
+              <div id="sbSqlSchemaBox" class="hidden rounded-xl bg-slate-900 text-slate-100 p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-emerald-300">SQL para criar as tabelas no Supabase (SQL Editor):</span>
+                  <button id="btnCopySbSql" type="button" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer">
+                    Copiar SQL
+                  </button>
+                </div>
+                <pre id="sbSqlCodeText" class="text-[10px] font-mono overflow-x-auto leading-relaxed text-slate-200 select-all">create table if not exists coletapro_drivers (
+  id text primary key,
+  name text not null,
+  initials text,
+  reg text,
+  conf text,
+  updated_at timestamptz default now()
+);
+
+create table if not exists coletapro_sectors (
+  id text primary key,
+  name text not null,
+  mode text not null,
+  schedules jsonb default '[]'::jsonb,
+  points jsonb default '[]'::jsonb,
+  updated_at timestamptz default now()
+);
+
+create table if not exists coletapro_spot_points (
+  id text primary key,
+  name text not null,
+  address text not null,
+  window text,
+  sector_id text,
+  priority_note text,
+  allowed_wastes jsonb default '[]'::jsonb,
+  block_restricted boolean default false,
+  status text default 'Pendente',
+  payload jsonb,
+  updated_at timestamptz default now()
+);
+
+create table if not exists coletapro_records (
+  id text primary key,
+  driver_id text,
+  sector_name text,
+  plate text,
+  point_name text,
+  is_spot boolean default false,
+  status text,
+  waste text,
+  quantity numeric,
+  unit text,
+  reason text,
+  flagged boolean default false,
+  displacement_str text,
+  photo_before text,
+  photo_after text,
+  note text,
+  recorded_time text,
+  payload jsonb,
+  updated_at timestamptz default now()
+);
+
+create table if not exists coletapro_journeys (
+  id text primary key,
+  driver_id text,
+  driver_name text,
+  sector_id text,
+  sector_name text,
+  plate text,
+  odo_start numeric,
+  odo_end numeric,
+  journey_started boolean default false,
+  route_closed boolean default false,
+  closed_protocol text,
+  paused boolean default false,
+  pause_reason text,
+  sos_status text,
+  meal_status text,
+  payload jsonb,
+  updated_at timestamptz default now()
+);</pre>
+              </div>
+            </div>
+
           </div>
 
           <!-- ABA 2: COLETAS SPOT -->
@@ -1657,6 +1789,7 @@
         routeFilter: 'TODOS',
         isOnline: true,
         drivers: buildInitialDrivers(),
+        supabase: loadSavedSupabaseConfig(),
         selectedDriverId: 'DRV-01',
         editDriverDrawerOpen: false,
         facialVerified: false,
@@ -1881,6 +2014,7 @@
         d.initials = computeInitials(newName);
         state.editDriverDrawerOpen = false;
         renderAll();
+        triggerAutoSupabaseSync('Editar motorista');
         showToast(`Nome do motorista atualizado para "${newName}".`, 'success');
       }
 
@@ -1910,6 +2044,8 @@
         document.getElementById('facialScanStatus').textContent = 'Pronto para leitura facial';
 
         renderAll();
+        if (isSupabaseConfigured() && state.isOnline) sbDeleteById('coletapro_drivers', currId).catch(() => {});
+        triggerAutoSupabaseSync('Excluir motorista');
         showToast(`Motorista "${removed.name}" excluído.`, 'warning');
       }
 
@@ -2292,7 +2428,8 @@
           enqueueQueue(record.id);
           showToast(`Salvo OFFLINE na fila (${pt.name}).`, 'warning');
         } else {
-          showToast(`Apontamento salvo e sincronizado (${pt.name}).`, 'success');
+          triggerAutoSupabaseSync('Apontamento');
+        showToast(`Apontamento salvo e sincronizado (${pt.name}).`, 'success');
         }
 
         state.screen = 'rota';
@@ -2460,6 +2597,7 @@
           syncOfflineQueue();
         }
         renderAll();
+        triggerAutoSupabaseSync('Encerrar rota');
         showToast(`Rota encerrada! Protocolo ${state.closedProtocol}.`, 'success');
       }
 
@@ -2497,6 +2635,7 @@
         document.getElementById('spotPriorityText').value = '';
 
         renderAll();
+        triggerAutoSupabaseSync('Coleta Spot');
         showToast(`⚡ Coleta Spot "${name}" enviada para a rota do motorista!`, 'warning');
       }
 
@@ -2542,6 +2681,7 @@
         document.getElementById('newSectorNameInput').value = '';
 
         renderAll();
+        triggerAutoSupabaseSync('Novo setor');
         showToast(`Setor "${name}" (${mode}) criado.`, 'success');
       }
 
@@ -2573,6 +2713,7 @@
         sec.name = newName;
         state.renameSectorDrawerOpen = false;
         renderAll();
+        triggerAutoSupabaseSync('Renomear setor');
         showToast(`Setor renomeado para "${newName}".`, 'success');
       }
 
@@ -2608,6 +2749,8 @@
         state.spotPoints = state.spotPoints.filter((sp) => sp.sectorId !== removed.id);
 
         renderAll();
+        if (isSupabaseConfigured() && state.isOnline) sbDeleteById('coletapro_sectors', removed.id).catch(() => {});
+        triggerAutoSupabaseSync('Excluir setor');
         showToast(`Setor "${removed.name}" excluído.`, 'warning');
       }
 
@@ -2748,6 +2891,10 @@
           showToast('Conecte-se à internet (Online) para sincronizar a fila.', 'warning');
           return;
         }
+        if (isSupabaseConfigured()) {
+          pushStateToSupabase('Fila offline', true);
+          return;
+        }
         if (state.syncQueue.length === 0) {
           showToast('Fila de sincronização já está vazia.', 'info');
           return;
@@ -2769,6 +2916,7 @@
           routeFilter: 'TODOS',
           isOnline: currentOnline,
           drivers: buildInitialDrivers(),
+          supabase: state.supabase || loadSavedSupabaseConfig(),
           selectedDriverId: 'DRV-01',
           editDriverDrawerOpen: false,
           facialVerified: false,
@@ -3483,6 +3631,7 @@
         document.getElementById('monQueueCount').textContent = `${state.syncQueue.length} pendente(s)`;
 
         renderRecordsTable();
+        renderSupabaseUi();
         renderSpotTab();
         renderSectorsTab();
       }
@@ -3801,6 +3950,494 @@
         });
       }
 
+
+      // =========================================================================
+      // INTEGRAÇÃO COM BANCO DE DADOS SUPABASE (REST + LOCAL CACHE / FILA OFFLINE)
+      // =========================================================================
+      const SUPABASE_CFG_STORAGE_KEY = 'coletapro_supabase_cfg_v1';
+
+      function loadSavedSupabaseConfig() {
+        try {
+          const raw = localStorage.getItem(SUPABASE_CFG_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              url: String(parsed.url || '').trim().replace(/\/+$/, ''),
+              anonKey: String(parsed.anonKey || '').trim(),
+              autoSync: parsed.autoSync !== undefined ? Boolean(parsed.autoSync) : true,
+              lastSyncAt: parsed.lastSyncAt || null,
+              lastError: null
+            };
+          }
+        } catch (e) {}
+        return {
+          url: '',
+          anonKey: '',
+          autoSync: true,
+          lastSyncAt: null,
+          lastError: null
+        };
+      }
+
+      function persistSupabaseConfig() {
+        try {
+          localStorage.setItem(SUPABASE_CFG_STORAGE_KEY, JSON.stringify({
+            url: state.supabase.url,
+            anonKey: state.supabase.anonKey,
+            autoSync: state.supabase.autoSync,
+            lastSyncAt: state.supabase.lastSyncAt
+          }));
+        } catch (e) {}
+      }
+
+      function isSupabaseConfigured() {
+        return Boolean(
+          state.supabase &&
+          state.supabase.url &&
+          /^https?:\/\//i.test(state.supabase.url) &&
+          state.supabase.anonKey
+        );
+      }
+
+      function supabaseHeaders() {
+        return {
+          'Content-Type': 'application/json',
+          'apikey': state.supabase.anonKey,
+          'Authorization': `Bearer ${state.supabase.anonKey}`,
+          'Prefer': 'resolution=merge-duplicates,return=representation'
+        };
+      }
+
+      async function sbUpsert(table, rows, onConflict = 'id') {
+        if (!isSupabaseConfigured()) {
+          return { ok: false, skipped: true, error: 'Supabase não configurado' };
+        }
+        if (!state.isOnline) {
+          return { ok: false, offline: true, error: 'Sem conexão (modo Offline)' };
+        }
+        const payload = Array.isArray(rows) ? rows : [rows];
+        if (payload.length === 0) return { ok: true, count: 0 };
+
+        const endpoint = `${state.supabase.url}/rest/v1/${encodeURIComponent(table)}?on_conflict=${encodeURIComponent(onConflict)}`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: supabaseHeaders(),
+          body: JSON.stringify(payload)
+        });
+
+        if (!resp.ok) {
+          const errTxt = await resp.text().catch(() => resp.statusText);
+          throw new Error(`[${table}] HTTP ${resp.status}: ${errTxt}`);
+        }
+        const data = await resp.json().catch(() => []);
+        return { ok: true, data };
+      }
+
+      async function sbSelect(table, queryString = 'select=*') {
+        if (!isSupabaseConfigured()) {
+          return { ok: false, skipped: true, data: [] };
+        }
+        if (!state.isOnline) {
+          return { ok: false, offline: true, data: [] };
+        }
+        const endpoint = `${state.supabase.url}/rest/v1/${encodeURIComponent(table)}?${queryString}`;
+        const resp = await fetch(endpoint, {
+          method: 'GET',
+          headers: {
+            'apikey': state.supabase.anonKey,
+            'Authorization': `Bearer ${state.supabase.anonKey}`
+          }
+        });
+        if (!resp.ok) {
+          const errTxt = await resp.text().catch(() => resp.statusText);
+          throw new Error(`[${table}] HTTP ${resp.status}: ${errTxt}`);
+        }
+        const data = await resp.json().catch(() => []);
+        return { ok: true, data };
+      }
+
+      async function sbDeleteById(table, id) {
+        if (!isSupabaseConfigured() || !state.isOnline || !id) return { ok: false };
+        const endpoint = `${state.supabase.url}/rest/v1/${encodeURIComponent(table)}?id=eq.${encodeURIComponent(id)}`;
+        const resp = await fetch(endpoint, {
+          method: 'DELETE',
+          headers: {
+            'apikey': state.supabase.anonKey,
+            'Authorization': `Bearer ${state.supabase.anonKey}`
+          }
+        });
+        return { ok: resp.ok };
+      }
+
+      function serializeDriversForSupabase() {
+        return Object.values(state.drivers || {}).map((d) => ({
+          id: d.id,
+          name: d.name,
+          initials: d.initials,
+          reg: d.reg,
+          conf: d.conf,
+          updated_at: new Date().toISOString()
+        }));
+      }
+
+      function serializeSectorsForSupabase() {
+        return (state.sectors || []).map((s) => ({
+          id: s.id,
+          name: s.name,
+          mode: s.mode,
+          schedules: s.schedules || [],
+          points: s.points || [],
+          updated_at: new Date().toISOString()
+        }));
+      }
+
+      function serializeSpotForSupabase(sp) {
+        return {
+          id: sp.id,
+          name: sp.name,
+          address: sp.address,
+          window: sp.window || '',
+          sector_id: sp.sectorId || state.sector,
+          priority_note: sp.priorityNote || '',
+          allowed_wastes: sp.allowedWastes || [],
+          block_restricted: Boolean(sp.blockRestricted),
+          status: sp.status || 'Pendente',
+          payload: sp,
+          updated_at: new Date().toISOString()
+        };
+      }
+
+      function serializeRecordForSupabase(r) {
+        return {
+          id: r.id,
+          driver_id: state.selectedDriverId,
+          sector_name: r.sectorName || '',
+          plate: state.plate || '',
+          point_name: r.pointName || '',
+          is_spot: Boolean(r.isSpot),
+          status: r.status || 'Coletado',
+          waste: r.waste || null,
+          quantity: r.quantity !== null && r.quantity !== undefined ? r.quantity : null,
+          unit: r.unit || null,
+          reason: r.reason || null,
+          flagged: Boolean(r.flagged),
+          displacement_str: r.displacementStr || null,
+          photo_before: r.photoBefore || null,
+          photo_after: r.photoAfter || null,
+          note: r.note || '',
+          recorded_time: r.time || nowHM(),
+          payload: r,
+          updated_at: new Date().toISOString()
+        };
+      }
+
+      function serializeJourneySnapshotForSupabase() {
+        const d = state.drivers[state.selectedDriverId] || {};
+        const sec = getActiveSectorObj() || {};
+        return {
+          id: `JRN-${d.id || 'DRV-01'}-${state.plate || 'DEFAULT'}`,
+          driver_id: d.id || 'DRV-01',
+          driver_name: d.name || '',
+          sector_id: sec.id || '',
+          sector_name: sec.name || '',
+          plate: state.plate || '',
+          odo_start: state.odoStart,
+          odo_end: state.odoEnd,
+          journey_started: Boolean(state.journeyStarted),
+          route_closed: Boolean(state.routeClosed),
+          closed_protocol: state.closedProtocol || null,
+          paused: Boolean(state.occurrence.paused),
+          pause_reason: state.occurrence.activeReason || '',
+          sos_status: state.sos.status || 'Normal',
+          meal_status: state.meal.status || 'Não iniciada',
+          payload: {
+            occurrence: state.occurrence,
+            sos: state.sos,
+            meal: state.meal,
+            displacement: state.displacement
+          },
+          updated_at: new Date().toISOString()
+        };
+      }
+
+      async function pushStateToSupabase(reasonLabel = 'Atualização', showFeedback = false) {
+        if (!isSupabaseConfigured()) {
+          if (showFeedback) showToast('Configure URL e Anon Key do Supabase para sincronizar.', 'warning');
+          return false;
+        }
+        if (!state.isOnline) {
+          if (showFeedback) showToast('Você está OFFLINE. Dados ficam na fila para sincronizar ao voltar.', 'warning');
+          return false;
+        }
+
+        state.supabase.syncing = true;
+        state.supabase.lastError = null;
+        renderSupabaseUi();
+
+        try {
+          await sbUpsert('coletapro_drivers', serializeDriversForSupabase(), 'id');
+          await sbUpsert('coletapro_sectors', serializeSectorsForSupabase(), 'id');
+          if (state.spotPoints.length > 0) {
+            await sbUpsert('coletapro_spot_points', state.spotPoints.map(serializeSpotForSupabase), 'id');
+          }
+          if (state.records.length > 0) {
+            await sbUpsert('coletapro_records', state.records.map(serializeRecordForSupabase), 'id');
+          }
+          await sbUpsert('coletapro_journeys', [serializeJourneySnapshotForSupabase()], 'id');
+
+          state.records.forEach((r) => { r.synced = true; });
+          state.syncQueue = [];
+          state.supabase.lastSyncAt = nowHMS();
+          state.supabase.syncing = false;
+          persistSupabaseConfig();
+          renderAll();
+          if (showFeedback) {
+            showToast(`Supabase sincronizado (${reasonLabel}) às ${state.supabase.lastSyncAt}.`, 'success');
+          }
+          return true;
+        } catch (err) {
+          state.supabase.syncing = false;
+          state.supabase.lastError = err.message || String(err);
+          renderSupabaseUi();
+          if (showFeedback) {
+            showToast(`Erro ao sincronizar com Supabase: ${state.supabase.lastError}`, 'error');
+          }
+          return false;
+        }
+      }
+
+      async function pullStateFromSupabase(showFeedback = true) {
+        if (!isSupabaseConfigured()) {
+          if (showFeedback) showToast('Informe URL e Anon Key do Supabase primeiro.', 'warning');
+          return false;
+        }
+        if (!state.isOnline) {
+          if (showFeedback) showToast('Modo OFFLINE ativo. Conecte-se para puxar dados do Supabase.', 'warning');
+          return false;
+        }
+
+        state.supabase.syncing = true;
+        state.supabase.lastError = null;
+        renderSupabaseUi();
+
+        try {
+          const [drvRes, secRes, spotRes, recRes, jrnRes] = await Promise.all([
+            sbSelect('coletapro_drivers', 'select=*&order=id.asc'),
+            sbSelect('coletapro_sectors', 'select=*&order=id.asc'),
+            sbSelect('coletapro_spot_points', 'select=*&order=updated_at.desc'),
+            sbSelect('coletapro_records', 'select=*&order=updated_at.desc'),
+            sbSelect('coletapro_journeys', 'select=*&order=updated_at.desc')
+          ]);
+
+          if (drvRes.ok && Array.isArray(drvRes.data) && drvRes.data.length > 0) {
+            const nextDrivers = {};
+            drvRes.data.forEach((row) => {
+              nextDrivers[row.id] = {
+                id: row.id,
+                name: row.name,
+                initials: row.initials || computeInitials(row.name),
+                reg: row.reg || 'Mat. 0000',
+                conf: row.conf || '99.0%'
+              };
+            });
+            state.drivers = nextDrivers;
+            ensureValidDriverSelection();
+          }
+
+          if (secRes.ok && Array.isArray(secRes.data) && secRes.data.length > 0) {
+            state.sectors = secRes.data.map((row) => ({
+              id: row.id,
+              name: row.name,
+              mode: row.mode || 'PROGRAMACAO',
+              schedules: Array.isArray(row.schedules) ? row.schedules : [],
+              points: Array.isArray(row.points) ? row.points : []
+            }));
+            if (!state.sectors.some((s) => s.id === state.sector)) {
+              state.sector = state.sectors[0].id;
+            }
+            if (!state.sectors.some((s) => s.id === state.configSectorId)) {
+              state.configSectorId = state.sectors[0].id;
+            }
+          }
+
+          if (spotRes.ok && Array.isArray(spotRes.data)) {
+            state.spotPoints = spotRes.data.map((row) => row.payload && typeof row.payload === 'object' ? row.payload : {
+              id: row.id,
+              name: row.name,
+              address: row.address,
+              window: row.window || 'Spot',
+              sectorId: row.sector_id || state.sector,
+              priorityNote: row.priority_note || '',
+              allowedWastes: Array.isArray(row.allowed_wastes) ? row.allowed_wastes : [...WASTE_TYPES],
+              blockRestricted: Boolean(row.block_restricted),
+              status: row.status || 'Pendente',
+              executionsCount: 0,
+              displacement: null,
+              lastRecord: null
+            });
+          }
+
+          if (recRes.ok && Array.isArray(recRes.data)) {
+            state.records = recRes.data.map((row) => {
+              if (row.payload && typeof row.payload === 'object') {
+                return { ...row.payload, synced: true };
+              }
+              return {
+                id: row.id,
+                pointName: row.point_name,
+                sectorName: row.sector_name,
+                isSpot: Boolean(row.is_spot),
+                status: row.status,
+                waste: row.waste,
+                quantity: row.quantity,
+                unit: row.unit,
+                reason: row.reason,
+                flagged: Boolean(row.flagged),
+                displacementStr: row.displacement_str,
+                photoBefore: row.photo_before,
+                photoAfter: row.photo_after,
+                note: row.note || '',
+                time: row.recorded_time || nowHM(),
+                synced: true
+              };
+            });
+          }
+
+          if (jrnRes.ok && Array.isArray(jrnRes.data) && jrnRes.data.length > 0) {
+            const latestJrn = jrnRes.data[0];
+            if (latestJrn.plate) state.plate = latestJrn.plate;
+            if (typeof latestJrn.odo_start === 'number') state.odoStart = latestJrn.odo_start;
+            if (typeof latestJrn.odo_end === 'number') state.odoEnd = latestJrn.odo_end;
+            if (typeof latestJrn.journey_started === 'boolean') state.journeyStarted = latestJrn.journey_started;
+            if (typeof latestJrn.route_closed === 'boolean') state.routeClosed = latestJrn.route_closed;
+            if (latestJrn.closed_protocol) state.closedProtocol = latestJrn.closed_protocol;
+            if (latestJrn.payload && typeof latestJrn.payload === 'object') {
+              if (latestJrn.payload.occurrence) state.occurrence = { ...state.occurrence, ...latestJrn.payload.occurrence };
+              if (latestJrn.payload.sos) state.sos = { ...state.sos, ...latestJrn.payload.sos };
+              if (latestJrn.payload.meal) state.meal = { ...state.meal, ...latestJrn.payload.meal };
+              if (latestJrn.payload.displacement) state.displacement = { ...state.displacement, ...latestJrn.payload.displacement };
+            }
+          }
+
+          state.syncQueue = [];
+          state.supabase.lastSyncAt = nowHMS();
+          state.supabase.syncing = false;
+          persistSupabaseConfig();
+          renderAll();
+          if (showFeedback) {
+            showToast(`Dados carregados do Supabase às ${state.supabase.lastSyncAt}.`, 'success');
+          }
+          return true;
+        } catch (err) {
+          state.supabase.syncing = false;
+          state.supabase.lastError = err.message || String(err);
+          renderSupabaseUi();
+          if (showFeedback) {
+            showToast(`Erro ao carregar do Supabase: ${state.supabase.lastError}`, 'error');
+          }
+          return false;
+        }
+      }
+
+      async function testSupabaseConnection() {
+        const urlInp = document.getElementById('sbProjectUrlInput');
+        const keyInp = document.getElementById('sbAnonKeyInput');
+        const autoChk = document.getElementById('sbAutoSyncChk');
+        if (urlInp) state.supabase.url = urlInp.value.trim().replace(/\/+$/, '');
+        if (keyInp) state.supabase.anonKey = keyInp.value.trim();
+        if (autoChk) state.supabase.autoSync = Boolean(autoChk.checked);
+        persistSupabaseConfig();
+
+        if (!isSupabaseConfigured()) {
+          state.supabase.lastError = 'Preencha a Project URL e a Anon Key.';
+          renderSupabaseUi();
+          showToast('Preencha a Project URL e a Anon Key do Supabase.', 'error');
+          return;
+        }
+
+        state.supabase.syncing = true;
+        state.supabase.lastError = null;
+        renderSupabaseUi();
+
+        try {
+          const testEndpoint = `${state.supabase.url}/rest/v1/coletapro_drivers?select=id&limit=1`;
+          const resp = await fetch(testEndpoint, {
+            method: 'GET',
+            headers: {
+              'apikey': state.supabase.anonKey,
+              'Authorization': `Bearer ${state.supabase.anonKey}`
+            }
+          });
+          state.supabase.syncing = false;
+          if (!resp.ok) {
+            const errTxt = await resp.text().catch(() => resp.statusText);
+            state.supabase.lastError = `Falha (${resp.status}): ${errTxt}`;
+            renderSupabaseUi();
+            showToast(`Teste Supabase falhou: ${state.supabase.lastError}`, 'error');
+            return;
+          }
+          state.supabase.lastSyncAt = nowHMS();
+          persistSupabaseConfig();
+          renderSupabaseUi();
+          showToast('Conexão com Supabase estabelecida com sucesso!', 'success');
+        } catch (err) {
+          state.supabase.syncing = false;
+          state.supabase.lastError = err.message || String(err);
+          renderSupabaseUi();
+          showToast(`Erro de rede ao testar Supabase: ${state.supabase.lastError}`, 'error');
+        }
+      }
+
+      function renderSupabaseUi() {
+        const badge = document.getElementById('sbConnectionStatusBadge');
+        const lastSyncEl = document.getElementById('sbLastSyncLabel');
+        const errEl = document.getElementById('sbErrorBanner');
+        const urlInp = document.getElementById('sbProjectUrlInput');
+        const keyInp = document.getElementById('sbAnonKeyInput');
+        const autoChk = document.getElementById('sbAutoSyncChk');
+
+        if (urlInp && document.activeElement !== urlInp) urlInp.value = state.supabase.url || '';
+        if (keyInp && document.activeElement !== keyInp) keyInp.value = state.supabase.anonKey || '';
+        if (autoChk && document.activeElement !== autoChk) autoChk.checked = Boolean(state.supabase.autoSync);
+
+        if (badge) {
+          if (state.supabase.syncing) {
+            badge.textContent = 'Sincronizando...';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-900 border border-sky-300';
+          } else if (!isSupabaseConfigured()) {
+            badge.textContent = 'Não configurado';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700';
+          } else if (!state.isOnline) {
+            badge.textContent = 'Offline (em fila)';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300';
+          } else {
+            badge.textContent = 'Conectado';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300';
+          }
+        }
+
+        if (lastSyncEl) {
+          lastSyncEl.textContent = state.supabase.lastSyncAt
+            ? `Última sync: ${state.supabase.lastSyncAt}`
+            : 'Última sync: —';
+        }
+
+        if (errEl) {
+          if (state.supabase.lastError) {
+            errEl.textContent = state.supabase.lastError;
+            errEl.classList.remove('hidden');
+          } else {
+            errEl.classList.add('hidden');
+          }
+        }
+      }
+
+      function triggerAutoSupabaseSync(reasonLabel) {
+        if (state.supabase && state.supabase.autoSync && isSupabaseConfigured() && state.isOnline) {
+          pushStateToSupabase(reasonLabel, false);
+        }
+      }
+
       function bindAllEvents() {
         document.getElementById('btnHeaderJumpHub').addEventListener('click', () => goToScreen('hub'));
         document.getElementById('btnToggleNetworkGlobal').addEventListener('click', toggleNetworkState);
@@ -3811,6 +4448,53 @@
         });
         document.getElementById('btnAppSyncQueue').addEventListener('click', syncOfflineQueue);
         document.getElementById('btnWebSyncQueue').addEventListener('click', syncOfflineQueue);
+        // Supabase card bindings
+        const saveSbInputs = () => {
+          const u = document.getElementById('sbProjectUrlInput');
+          const k = document.getElementById('sbAnonKeyInput');
+          const a = document.getElementById('sbAutoSyncChk');
+          if (u) state.supabase.url = u.value.trim().replace(/\/+$/, '');
+          if (k) state.supabase.anonKey = k.value.trim();
+          if (a) state.supabase.autoSync = Boolean(a.checked);
+          persistSupabaseConfig();
+          renderSupabaseUi();
+        };
+        const sbUrlEl = document.getElementById('sbProjectUrlInput');
+        const sbKeyEl = document.getElementById('sbAnonKeyInput');
+        const sbAutoEl = document.getElementById('sbAutoSyncChk');
+        if (sbUrlEl) sbUrlEl.addEventListener('change', saveSbInputs);
+        if (sbKeyEl) sbKeyEl.addEventListener('change', saveSbInputs);
+        if (sbAutoEl) sbAutoEl.addEventListener('change', saveSbInputs);
+
+        const btnTestSb = document.getElementById('btnTestSupabaseConn');
+        if (btnTestSb) btnTestSb.addEventListener('click', testSupabaseConnection);
+
+        const btnPullSb = document.getElementById('btnPullFromSupabase');
+        if (btnPullSb) btnPullSb.addEventListener('click', () => pullStateFromSupabase(true));
+
+        const btnPushSb = document.getElementById('btnPushToSupabase');
+        if (btnPushSb) btnPushSb.addEventListener('click', () => {
+          saveSbInputs();
+          pushStateToSupabase('Manual', true);
+        });
+
+        const btnToggleSql = document.getElementById('btnToggleSqlSchema');
+        if (btnToggleSql) btnToggleSql.addEventListener('click', () => {
+          const box = document.getElementById('sbSqlSchemaBox');
+          if (box) box.classList.toggle('hidden');
+        });
+
+        const btnCopySql = document.getElementById('btnCopySbSql');
+        if (btnCopySql) btnCopySql.addEventListener('click', () => {
+          const pre = document.getElementById('sbSqlCodeText');
+          const sql = pre ? pre.textContent : '';
+          if (sql && navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(sql).then(() => showToast('SQL copiado para a área de transferência.', 'success')).catch(() => showToast('Selecione o texto SQL para copiar.', 'info'));
+          } else {
+            showToast('Selecione o texto SQL para copiar.', 'info');
+          }
+        });
+
 
         document.querySelectorAll('.jump-screen-btn').forEach((btn) => {
           btn.addEventListener('click', () => goToScreen(btn.getAttribute('data-jump-screen')));
