@@ -1379,7 +1379,6 @@
                 <table class="w-full text-left border-collapse min-w-[920px]">
                   <thead>
                     <tr>
-                      <th class="ops-grid-th w-[96px] text-center">Ações</th>
                       <th class="ops-grid-th">Saídas</th>
                       <th class="ops-grid-th">Rota ↑</th>
                       <th class="ops-grid-th">Motorista</th>
@@ -4184,9 +4183,9 @@ create table if not exists coletapro_events (
           isLiveDriver: true,
           driverId: activeDriver.id,
           departureLate: Boolean(state.sos.status !== 'Normal' || state.occurrence.paused),
-          routeLabel: sec.mode === 'PROGRAMACAO' && sched
-            ? `${sched.title} • ${sec.name}`
-            : `${sec.name} • Autonomia`,
+          routeLabel: (sec.mode === 'PROGRAMACAO' && sched)
+            ? `${sched.weekOrdinal}º ${String(sched.weekday || '').slice(0, 3)} - ${sec.name}`
+            : `Autonomia - ${sec.name}`,
           driverName: activeDriver.name.toUpperCase(),
           vehicle: state.plate || 'ABC-1D23',
           dateIso: activeDateIso,
@@ -4204,7 +4203,36 @@ create table if not exists coletapro_events (
           sectorId: sec.id
         };
 
-        const otherRows = (state.opsRoster || []).filter((r) => r.id !== activeDriver.id);
+        // Motoristas e rotas vêm dos dados do app (cadastro de motoristas e grade de setores)
+        const wdShortOf = (wd) => String(wd || '').slice(0, 3);
+        const appRouteLabels = [];
+        state.sectors.forEach((s) => {
+          if (s.mode === 'PROGRAMACAO') {
+            const schedsWithPts = (s.schedules || []).filter((sch) => (sch.points || []).length > 0);
+            if (schedsWithPts.length > 0) {
+              schedsWithPts.forEach((sch) => {
+                appRouteLabels.push(`${sch.weekOrdinal}º ${wdShortOf(sch.weekday)} - ${s.name}`);
+              });
+            } else {
+              appRouteLabels.push(s.name);
+            }
+          } else {
+            appRouteLabels.push(`Autonomia - ${s.name}`);
+          }
+        });
+
+        const otherAppDrivers = Object.values(state.drivers).filter((d) => d.id !== activeDriver.id);
+        const driverPool = otherAppDrivers.length > 0 ? otherAppDrivers : [activeDriver];
+
+        const otherRows = (state.opsRoster || [])
+          .filter((r) => r.id !== activeDriver.id)
+          .map((r, idx) => ({
+            ...r,
+            routeLabel: appRouteLabels.length > 0
+              ? appRouteLabels[idx % appRouteLabels.length]
+              : `Rota ${String(idx + 1).padStart(2, '0')}`,
+            driverName: driverPool[idx % driverPool.length].name.toUpperCase()
+          }));
         return [liveRow, ...otherRows];
       }
 
@@ -4284,7 +4312,7 @@ create table if not exists coletapro_events (
         const pageItems = filteredRows.slice(startIdx, startIdx + pageSize);
 
         if (pageItems.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="12" class="py-6 text-center text-xs text-slate-400 italic">Nenhum registro encontrado para a data selecionada.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-xs text-slate-400 italic">Nenhum registro encontrado para a data selecionada.</td></tr>`;
         } else {
           tbody.innerHTML = pageItems.map((row) => {
             const departureBadge = row.departureLate
@@ -4310,15 +4338,6 @@ create table if not exists coletapro_events (
 
             return `
               <tr class="${rowHighlight}">
-                <td class="ops-grid-td text-center">
-                  <div class="inline-flex items-center justify-center gap-0.5">
-                    <button type="button" data-ops-act="inspect" data-row-id="${row.id}" class="ops-action-icon text-sky-700" title="Selecionar no simulador">📝</button>
-                    <button type="button" data-ops-act="route" data-row-id="${row.id}" class="ops-action-icon text-emerald-700" title="Abrir rota no app">🗺️</button>
-                    <button type="button" data-ops-act="occ" data-row-id="${row.id}" class="ops-action-icon text-amber-700" title="Ocorrências / Pausa">⏸️</button>
-                    <button type="button" data-ops-act="sos" data-row-id="${row.id}" class="ops-action-icon text-rose-700" title="SOS / Defeito">🚨</button>
-                    <button type="button" data-ops-act="meal" data-row-id="${row.id}" class="ops-action-icon text-indigo-700" title="Refeição">🍽️</button>
-                  </div>
-                </td>
                 <td class="ops-grid-td">${departureBadge}</td>
                 <td class="ops-grid-td font-medium text-slate-800 max-w-[165px] truncate" title="${row.routeLabel}">${row.routeLabel}</td>
                 <td class="ops-grid-td font-semibold text-slate-900 max-w-[175px] truncate" title="${row.driverName}">${row.driverName}${liveTag}</td>
@@ -4350,33 +4369,6 @@ create table if not exists coletapro_events (
           }
         }
 
-        tbody.querySelectorAll('.ops-action-icon').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const act = btn.getAttribute('data-ops-act');
-            const rowId = btn.getAttribute('data-row-id');
-            const targetRow = allRows.find((r) => r.id === rowId);
-
-            if (state.drivers[rowId]) {
-              state.selectedDriverId = rowId;
-              state.facialVerified = true;
-              state.facialConfidence = state.drivers[rowId].conf;
-            }
-            if (targetRow && targetRow.sectorId && state.sectors.some((s) => s.id === targetRow.sectorId)) {
-              state.sector = targetRow.sectorId;
-            }
-            if (targetRow && targetRow.vehicle) {
-              state.plate = targetRow.vehicle;
-            }
-
-            if (act === 'route') goToScreen('rota');
-            else if (act === 'occ') goToScreen('ocorrencias');
-            else if (act === 'sos') goToScreen('sos');
-            else if (act === 'meal') goToScreen('refeicao');
-            else goToScreen('hub');
-
-            showToast(`Motorista ${targetRow ? targetRow.driverName : rowId} carregado no simulador.`, 'info');
-          });
-        });
       }
 
       function renderWebPanel() {
