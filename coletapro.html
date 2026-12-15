@@ -669,6 +669,18 @@
                     >
                       Iniciar Jornada
                     </button>
+
+                    <!-- Card Ocorrências / Pausa também disponível na abertura da jornada -->
+                    <button id="btnOpenOcorrenciasVinculo" type="button" class="w-full bg-white hover:bg-amber-50/60 border border-slate-200 hover:border-amber-400 rounded-2xl p-3 text-left transition cursor-pointer shadow-2xs flex flex-col justify-between min-h-[104px]">
+                      <div class="flex items-center justify-between">
+                        <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center text-base font-bold">⏸️</span>
+                        <span id="vinculoOccBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800">0 reg.</span>
+                      </div>
+                      <div class="mt-2">
+                        <div class="text-xs font-extrabold text-slate-900">Ocorrências / Pausa</div>
+                        <div class="text-[10px] text-slate-500 leading-tight mt-0.5">Auditoria, reunião, treino, clima</div>
+                      </div>
+                    </button>
                   </div>
                 </div>
 
@@ -1082,7 +1094,7 @@
                         <p class="text-[10px] text-slate-500">Pausa a jornada e bloqueia coletas até retomar</p>
                       </div>
                       <button id="btnBackHubFromOcc" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer">
-                        ← Tela Inicial
+                        <span id="occBackLabel">← Tela Inicial</span>
                       </button>
                     </div>
 
@@ -2456,6 +2468,7 @@ create table if not exists coletapro_events (
       }
 
       function goToScreen(screenName) {
+        if (screenName === 'ocorrencias') state.occReturnScreen = null;
         const driver = state.drivers[state.selectedDriverId];
         if (screenName !== 'facial' && !state.facialVerified) {
           state.facialVerified = true;
@@ -2471,6 +2484,27 @@ create table if not exists coletapro_events (
           if (first) state.selectedPointKey = first.key;
         }
         renderAll();
+      }
+
+      function openOcorrenciasFromVinculo() {
+        const driver = state.drivers[state.selectedDriverId];
+        if (!state.facialVerified) {
+          state.facialVerified = true;
+          state.facialConfidence = driver.conf;
+        }
+        state.occReturnScreen = 'vinculo';
+        state.screen = 'ocorrencias';
+        renderAll();
+      }
+
+      function backFromOcorrencias() {
+        if (state.occReturnScreen === 'vinculo') {
+          state.occReturnScreen = null;
+          state.screen = 'vinculo';
+          renderAll();
+        } else {
+          goToScreen('hub');
+        }
       }
 
       function toggleEditDriverDrawer(open) {
@@ -3839,6 +3873,18 @@ create table if not exists coletapro_events (
 
         const pauseBanner = document.getElementById('hubPauseBanner');
         const occBadge = document.getElementById('hubOccBadge');
+        const vOccBadge = document.getElementById('vinculoOccBadge');
+        if (vOccBadge) {
+          if (state.occurrence.paused) {
+            vOccBadge.textContent = 'PAUSADA';
+            vOccBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950';
+          } else {
+            vOccBadge.textContent = `${state.occurrence.history.length} reg.`;
+            vOccBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800';
+          }
+        }
+        const occBackLbl = document.getElementById('occBackLabel');
+        if (occBackLbl) occBackLbl.textContent = state.occReturnScreen === 'vinculo' ? '← Abertura' : '← Tela Inicial';
         if (state.occurrence.paused) {
           pauseBanner.classList.remove('hidden');
           document.getElementById('hubPauseReason').textContent = state.occurrence.activeReason;
@@ -5360,7 +5406,8 @@ create table if not exists coletapro_events (
         document.getElementById('selectWasteApp').addEventListener('change', () => checkWasteSelectionRule(false));
         document.getElementById('btnSaveCollectionApp').addEventListener('click', saveCollectionRecord);
 
-        document.getElementById('btnBackHubFromOcc').addEventListener('click', () => goToScreen('hub'));
+        document.getElementById('btnBackHubFromOcc').addEventListener('click', backFromOcorrencias);
+        document.getElementById('btnOpenOcorrenciasVinculo').addEventListener('click', openOcorrenciasFromVinculo);
         document.querySelectorAll('.occ-reason-btn').forEach((btn) => {
           btn.addEventListener('click', () => selectOccReason(btn.getAttribute('data-occ-reason')));
         });
